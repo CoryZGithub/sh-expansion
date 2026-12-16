@@ -1,0 +1,10 @@
+{
+  "name": "Benefactor",
+  "description": "[FF4040][Right after a player reveals an ability,] [FFFFFF]draw a random [DAA520]enchantment [FFFFFF]and equip it to that ability.[-]",
+  "face_file": "benefactor.png",
+  "sheet": 1369,
+  "guid": "a0ac69",
+  "play_guid": "a0ad69",
+  "reference": {"guid": "a0ae69", "slot": 8},
+  "symbols": []
+}

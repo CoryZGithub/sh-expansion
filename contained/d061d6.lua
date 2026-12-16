@@ -1,0 +1,41 @@
+-- Bundled source SHTools/FreeStamp.ttslua
+function onLoad()
+
+end
+
+
+function onObjectDrop(playerColor, object)
+    if object.getGUID() == self.getGUID() then
+        local obj = nil
+        local objs = Physics.cast({
+            origin       = self.getPosition(),
+            direction    = {0,-1,0},
+            type         = 1,
+        })
+
+        local buttonParams = {click_function = 'nullFunc', function_owner = self, label = 'FREE', position = {0,2,0}, rotation = {0,0,0}, scale = {1,1,1}, width = 0, height = 0, font_size = 400, font_color = {166/255, 255/255, 122/255}, color = {0,0,0}}
+        for k,v in pairs(objs) do
+            obj = v.hit_object
+            if obj.getGMNotes() == 'Ability' then
+                local buttons = obj.getButtons()
+                if buttons == nil then
+                    obj.createButton(buttonParams)
+                elseif buttons[1].click_function ~= 'nullFunc' then
+                    if #buttons < 2 then
+                        obj.createButton(buttonParams)
+                    else
+                        obj.removeButton(1)
+                    end
+                else
+                    obj.clearButtons()
+                end
+            end
+        end
+    end
+end
+
+function nullFunc()
+
+end
+
+-- Bundled source SHTools/FreeStamp.ttslua

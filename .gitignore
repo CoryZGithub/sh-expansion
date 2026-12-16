@@ -1,0 +1,11 @@
+# Local TTS snapshots, private session state, and imported references
+.local/
+build/
+tmp/
+inbox/*
+!inbox/README.md
+*.rawt
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/

@@ -1,0 +1,10 @@
+{
+  "name": "Pactmaker",
+  "description": "[DAA520]Target [FFFFFF]another player. You each draw a random [3BC05E]artifact. [FFFFFF]Look at yours and place it concealed on the other player. You each own the artifact you drew.[-]",
+  "face_file": "pactmaker.png",
+  "sheet": 1362,
+  "guid": "a0ac62",
+  "play_guid": "a0ad62",
+  "reference": {"guid": "a0ae62", "slot": 1},
+  "symbols": ["lock", "puppet"]
+}

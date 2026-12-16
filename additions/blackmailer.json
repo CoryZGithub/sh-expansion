@@ -1,0 +1,10 @@
+{
+  "name": "Blackmailer",
+  "description": "[FF4040][Reveal this ability before voting.] [DAA520]Target [FFFFFF]another player who can vote and has an unused ability. Privately name [DAA520]Ja [FFFFFF]or [DAA520]Nein.\n[FF4040][Immediately after votes are revealed, before any other abilities can be played,] [FFFFFF]if they voted against your demand, they must give you an unused ability of their choice as a [3BC05E]free ability.[-]",
+  "face_file": "blackmailer-v3-1.png",
+  "sheet": 1364,
+  "guid": "a0ac64",
+  "play_guid": "a0ad64",
+  "reference": {"guid": "a0ae64", "slot": 3},
+  "symbols": ["puppet", "mask"]
+}

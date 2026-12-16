@@ -1,0 +1,10 @@
+{
+  "name": "Scavenger",
+  "description": "[FF4040][Right after another player dies,] [FFFFFF]look at their unused abilities and take one as a [3BC05E]free ability.[-]",
+  "face_file": "scavenger.png",
+  "sheet": 1368,
+  "guid": "a0ac68",
+  "play_guid": "a0ad68",
+  "reference": {"guid": "a0ae68", "slot": 7},
+  "symbols": ["mask"]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "Oracle",
+  "description": "[FF4040][Before voting, with at least four tiles in the policy deck,] [FFFFFF]look at the first and fourth tiles. You may swap them.[-]",
+  "face_file": "oracle.png",
+  "sheet": 1361,
+  "guid": "a0ac61",
+  "play_guid": "a0ad61",
+  "reference": {"guid": "a0ae61", "slot": 0},
+  "symbols": ["lock"]
+}

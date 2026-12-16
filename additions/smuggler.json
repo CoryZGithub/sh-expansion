@@ -1,0 +1,10 @@
+{
+  "name": "Smuggler",
+  "description": "[FF4040][As the President, after drawing three policy tiles,] [FFFFFF]secretly place the policy tile you would discard face down on Smuggler instead of the discard pile. Later, [FF4040][before voting,] [FFFFFF]you may place it face down on top of the policy deck. (If you die or the policy deck reshuffles first, shuffle it back into the deck.)[-]",
+  "face_file": "smuggler.png",
+  "sheet": 1366,
+  "guid": "a0ac66",
+  "play_guid": "a0ad66",
+  "reference": {"guid": "a0ae66", "slot": 5},
+  "symbols": []
+}

@@ -1,0 +1,25 @@
+{
+  "sets": [
+    {
+      "id": "dekko",
+      "name": "Dekko",
+      "enabled": false,
+      "cards": [
+        {"id": "oracle"},
+        {"id": "pactmaker", "uses": ["artifacts"]},
+        {"id": "runoff"},
+        {"id": "blackmailer"},
+        {"id": "conspirator"},
+        {"id": "smuggler"},
+        {"id": "wager", "uses": ["unpopular"]},
+        {"id": "scavenger"},
+        {"id": "benefactor", "uses": ["enchantments"]}
+      ]
+    }
+  ],
+  "pieces": {
+    "artifacts": {"core": "Artifact", "name": "Artifacts"},
+    "unpopular": {"core": "Unpopular", "name": "Unpopular"},
+    "enchantments": {"core": "Enchantment", "name": "Enchantments"}
+  }
+}

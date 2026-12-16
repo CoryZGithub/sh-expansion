@@ -1,0 +1,1835 @@
+[
+  {
+    "position": [
+      1,
+      1
+    ],
+    "name": "Mimic",
+    "kind": "Ability",
+    "text": "[When revealed, this ability instantly becomes a copy of another player's ability.]",
+    "tts_names": [
+      "Mimic"
+    ],
+    "card_ids": [
+      132400
+    ],
+    "alternate_id": 121000,
+    "symbols": [],
+    "star": "gold"
+  },
+  {
+    "position": [
+      1,
+      2
+    ],
+    "name": "Saboteur",
+    "kind": "Ability",
+    "text": "[Right after a player reveals an ability,] negate it.",
+    "tts_names": [
+      "Saboteur"
+    ],
+    "card_ids": [
+      132401
+    ],
+    "alternate_id": 121001,
+    "symbols": [],
+    "star": "gold"
+  },
+  {
+    "position": [
+      1,
+      3
+    ],
+    "name": "Puppeteer",
+    "kind": "Ability",
+    "text": "[Right after a player is targeted with an ability,] target a player. They become the new target. The new target must be a valid target.",
+    "tts_names": [
+      "Puppeteer"
+    ],
+    "card_ids": [
+      132402
+    ],
+    "alternate_id": 121002,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "gold"
+  },
+  {
+    "position": [
+      1,
+      4
+    ],
+    "name": "Hacker",
+    "kind": "Ability",
+    "text": "[Right after a player reveals an ability that affects policy tiles, artifacts, placards, presidential power tiles or the election tracker,] you reveal and play the ability instead.",
+    "tts_names": [
+      "Hacker"
+    ],
+    "card_ids": [
+      132403
+    ],
+    "alternate_id": 121003,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "gold",
+    "hover_text": "[Right after a player reveals an ability that affects policy tiles, artifacts, placards, or presidential power tiles,] you reveal and play the ability instead.",
+    "note": "The printed card includes the election tracker. Confirmed by the host."
+  },
+  {
+    "position": [
+      1,
+      5
+    ],
+    "name": "Interceptor",
+    "kind": "Ability",
+    "text": "[Right after a player reveals an ability that looks at or draws abilities from the ability deck,] you either reveal and play it instead or negate it.",
+    "tts_names": [
+      "Interceptor"
+    ],
+    "card_ids": [
+      132404
+    ],
+    "alternate_id": 121004,
+    "symbols": [
+      "purple book"
+    ],
+    "star": "gold"
+  },
+  {
+    "position": [
+      1,
+      6
+    ],
+    "name": "The Confirmed",
+    "kind": "Ability",
+    "text": "Cannot be copied or affected.\n\nAs a fascist, reveal your party membership. Look at the ability deck and take two abilities. You can choose to play an ability before anyone else can.\n-- OR --\n[Right before a player dies,] reveal their party membership. You can choose to die instead.",
+    "tts_names": [
+      "The Confirmed"
+    ],
+    "card_ids": [
+      132405
+    ],
+    "alternate_id": 121005,
+    "symbols": [],
+    "star": "gold",
+    "hover_text": "Cannot be copied or affected.\n\nAs a fascist, reveal your party membership. Look at the ability deck and take two abilities. You can choose to play another ability before anyone else can.\n-- OR --\n[Right before a player dies,] reveal their party membership. You can choose to die instead."
+  },
+  {
+    "position": [
+      1,
+      7
+    ],
+    "name": "Spy",
+    "kind": "Ability",
+    "text": "[Right after a player gains the inspect power,] gain the inspect power.\n-- OR --\nAs a fascist, target a number of other players up to the number of fascists in the game. Take an unused ability from each of them of their choice.",
+    "tts_names": [
+      "Spy"
+    ],
+    "card_ids": [
+      132406
+    ],
+    "alternate_id": 121006,
+    "symbols": [
+      "yellow puppet",
+      "red mask"
+    ],
+    "star": "gold",
+    "tool_functions": [
+      "spyStart"
+    ]
+  },
+  {
+    "position": [
+      1,
+      8
+    ],
+    "name": "Martyr",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] Reshuffle the policy deck. Choose and play a policy tile from the deck and use the presidential power. Reshuffle. You die. If you are Hitler, the game does not end. Cannot be used to win the game.",
+    "tts_names": [
+      "Martyr"
+    ],
+    "card_ids": [
+      132407
+    ],
+    "alternate_id": 121007,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "gold",
+    "tool_functions": [
+      "martyrStart",
+      "martyrStart2"
+    ]
+  },
+  {
+    "position": [
+      1,
+      9
+    ],
+    "name": "Broker",
+    "kind": "Ability",
+    "text": "Target two other players. They take all of each other's unused abilities.",
+    "tts_names": [
+      "Broker"
+    ],
+    "card_ids": [
+      132408
+    ],
+    "alternate_id": 121008,
+    "symbols": [
+      "yellow puppet",
+      "red mask"
+    ],
+    "star": "gold"
+  },
+  {
+    "position": [
+      1,
+      10
+    ],
+    "name": "Harbinger",
+    "kind": "Ability",
+    "text": "[When both policy tracks are empty or both tracks are full,] draw four random artifacts. If both tracks are full, draw an additional artifact. Choose two and place them concealed on two target players. You can choose to reveal the artifacts when the conditions are met.",
+    "tts_names": [
+      "Harbinger"
+    ],
+    "card_ids": [
+      132409
+    ],
+    "alternate_id": 121009,
+    "symbols": [
+      "green lock",
+      "yellow puppet"
+    ],
+    "star": "gold"
+  },
+  {
+    "position": [
+      2,
+      1
+    ],
+    "name": "Underdog",
+    "kind": "Ability",
+    "text": "Cannot be affected. [When your party has three fewer policies played than the other party,] reveal your party membership and reshuffle the deck. Play a policy matching your party from the deck and use the presidential power. Reshuffle the deck. The election tracker does not move. Look at the ability deck and take one as a free ability.",
+    "tts_names": [
+      "Underdog"
+    ],
+    "card_ids": [
+      132410
+    ],
+    "alternate_id": 121010,
+    "symbols": [],
+    "star": "gold"
+  },
+  {
+    "position": [
+      2,
+      2
+    ],
+    "name": "Swindler",
+    "kind": "Ability",
+    "text": "[Right after you are elected as president,] the government is cancelled and the election tracker does not move. You lose your presidency. Draw two random abilities from the ability deck. You gain the Mighty effect.",
+    "tts_names": [
+      "Swindler"
+    ],
+    "card_ids": [
+      132411
+    ],
+    "alternate_id": 121011,
+    "symbols": [
+      "purple book"
+    ],
+    "star": "gold"
+  },
+  {
+    "position": [
+      2,
+      3
+    ],
+    "name": "Desperado",
+    "kind": "Ability",
+    "text": "[When the Liberal or Fascist policy track is full,] flip a coin and guess the result. If wrong, you die. If right, draw six random abilities from the ability deck and keep two as free abilities.",
+    "tts_names": [
+      "Desperado"
+    ],
+    "card_ids": [
+      132412
+    ],
+    "alternate_id": 121012,
+    "symbols": [
+      "purple book"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      4
+    ],
+    "name": "Gravekeeper",
+    "kind": "Ability",
+    "text": "Investigate each dead player's party membership card.\n-- OR --\n[When revealed, this ability instantly becomes a copy of a dead player's ability that is not your own.]",
+    "tts_names": [
+      "Gravekeeper"
+    ],
+    "card_ids": [
+      132413
+    ],
+    "alternate_id": 121013,
+    "symbols": [],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      5
+    ],
+    "name": "Librarian",
+    "kind": "Ability",
+    "text": "[After Hitler Territory,] draw four random abilities from the ability deck. Keep two abilities and give them to two other target players as free abilities.",
+    "tts_names": [
+      "Librarian"
+    ],
+    "card_ids": [
+      132414
+    ],
+    "alternate_id": 121014,
+    "symbols": [
+      "purple book",
+      "yellow puppet"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      6
+    ],
+    "name": "Esper",
+    "kind": "Ability",
+    "text": "Draw a number of abilities from the ability deck equal to the number of policies played. Keep, reveal and play one as a free ability unless you cannot play any of them.",
+    "tts_names": [
+      "Esper"
+    ],
+    "card_ids": [
+      132415
+    ],
+    "alternate_id": 121015,
+    "symbols": [
+      "purple book"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      7
+    ],
+    "name": "Bandit",
+    "kind": "Ability",
+    "text": "Target another player. Look at their unused abilities and take one.\n-- OR --\n[Right after a topdeck or right after a player plays Bandit for a presidential power,] gain the unused presidential power.",
+    "tts_names": [
+      "Bandit"
+    ],
+    "card_ids": [
+      132416
+    ],
+    "alternate_id": 121016,
+    "symbols": [
+      "yellow puppet",
+      "red mask"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      8
+    ],
+    "name": "Collector",
+    "kind": "Ability",
+    "text": "Draw three random artifacts. Choose one and place it concealed on a target player. You can choose to reveal the artifact when the conditions are met.",
+    "tts_names": [
+      "Collector"
+    ],
+    "card_ids": [
+      132417
+    ],
+    "alternate_id": 121017,
+    "symbols": [
+      "green lock",
+      "yellow puppet"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      9
+    ],
+    "name": "Pariah",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.][When the Liberal or Fascist policy track is full and you have not been elected as a president or chancellor,] start a special election and take the president placard. Draw three random abilities from the ability deck and keep one as a free ability.",
+    "tts_names": [
+      "Pariah"
+    ],
+    "card_ids": [
+      132418
+    ],
+    "alternate_id": 121018,
+    "symbols": [
+      "green lock",
+      "purple book"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      2,
+      10
+    ],
+    "name": "Soulmate",
+    "kind": "Ability",
+    "text": "[Right after you die,] target another player. They also die.\n-- OR --\nTarget another player. They gain the Banished effect. You die. If you are Hitler, the game does not end.",
+    "tts_names": [
+      "Soulmate"
+    ],
+    "card_ids": [
+      132419
+    ],
+    "alternate_id": 121019,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      3,
+      1
+    ],
+    "name": "Enchanter",
+    "kind": "Ability",
+    "text": "Draw two random enchantments. Keep one and give it to another target player. Enchantments can be equipped on an ability when they are revealed. Abilities cannot have more than one enchantment.",
+    "tts_names": [
+      "Enchanter"
+    ],
+    "card_ids": [
+      132420
+    ],
+    "alternate_id": 121020,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "purple",
+    "note": "The face has a missing word in its last sentence. The tooltip clarifies the one-enchantment limit."
+  },
+  {
+    "position": [
+      3,
+      2
+    ],
+    "name": "Guardian Angel",
+    "kind": "Ability",
+    "text": "Target another player. They gain the Aegis effect.",
+    "tts_names": [
+      "Guardian-Angel"
+    ],
+    "card_ids": [
+      132421
+    ],
+    "alternate_id": 121021,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      3,
+      3
+    ],
+    "name": "Pacifist",
+    "kind": "Ability",
+    "text": "For the next policy that is placed on a policy track, the presidential power tile does not activate.\n-- OR --\nTarget another player. That player gains the Protected effect.",
+    "tts_names": [
+      "Pacifist"
+    ],
+    "card_ids": [
+      132422
+    ],
+    "alternate_id": 121022,
+    "symbols": [
+      "green lock",
+      "yellow puppet"
+    ],
+    "star": "purple",
+    "hover_text": "For the next policy that is placed on a policy track, the presidential power tile does not activate.\n-- OR --\nTarget another player. They gain the Protected effect."
+  },
+  {
+    "position": [
+      3,
+      4
+    ],
+    "name": "Silencer",
+    "kind": "Ability",
+    "text": "Target another player. They gain the Silenced effect.",
+    "tts_names": [
+      "Silencer"
+    ],
+    "card_ids": [
+      132423
+    ],
+    "alternate_id": 121023,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "purple"
+  },
+  {
+    "position": [
+      3,
+      5
+    ],
+    "name": "Lobbyist",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] Your next vote cannot be affected and counts for three votes. This ability cannot be copied while it is active.",
+    "tts_names": [
+      "Lobbyist"
+    ],
+    "card_ids": [
+      132424
+    ],
+    "alternate_id": 121024,
+    "symbols": [],
+    "star": "blue"
+  },
+  {
+    "position": [
+      3,
+      6
+    ],
+    "name": "Big Brother",
+    "kind": "Ability",
+    "text": "Target another player. Look at their abilities. They gain the Tracked effect.",
+    "tts_names": [
+      "Big-Brother"
+    ],
+    "card_ids": [
+      132425
+    ],
+    "alternate_id": 121025,
+    "symbols": [
+      "yellow puppet",
+      "red mask"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      3,
+      7
+    ],
+    "name": "Decider",
+    "kind": "Ability",
+    "text": "[Right after an election fails with tied votes,] the election passes instead.\n-- OR --\n[When the election tracker is at topdeck,] look at the top two tiles of the policy deck and discard one.",
+    "tts_names": [
+      "Decider"
+    ],
+    "card_ids": [
+      132426
+    ],
+    "alternate_id": 121026,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "blue",
+    "hover_text": "[Right after an election fails with tied votes], the election passes instead.\n-- OR --\n[When the election tracker is at topdeck,] look at the top two tiles of the policy deck and discard one."
+  },
+  {
+    "position": [
+      3,
+      8
+    ],
+    "name": "Scion",
+    "kind": "Ability",
+    "text": "Target another player. Name an ability, then look at their unused abilities. If they have that ability, take it as a free ability.\n-- OR --\nName an ability. Shuffle then reveal one third of the abilities (rounded up) in the ability deck. If the ability is there, take it as a free ability.",
+    "tts_names": [
+      "Scion"
+    ],
+    "card_ids": [
+      132427
+    ],
+    "alternate_id": 121027,
+    "symbols": [
+      "yellow puppet",
+      "red mask",
+      "purple book"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      3,
+      9
+    ],
+    "name": "Knight",
+    "kind": "Ability",
+    "text": "Target another player who has an artifact or effect. They give you an artifact or effect. Look at it. If an artifact is chosen, you become the owner of the artifact.",
+    "tts_names": [
+      "Knight"
+    ],
+    "card_ids": [
+      132428
+    ],
+    "alternate_id": 121028,
+    "symbols": [
+      "yellow puppet",
+      "green lock"
+    ],
+    "star": "blue",
+    "hover_text": "Target another player who has an artifact or effect. They give you an artifact or effect. If an artifact is chosen, you become the owner of the artifact and you can look at it.",
+    "note": "The printed card says to look at the item before the clause about artifact ownership."
+  },
+  {
+    "position": [
+      3,
+      10
+    ],
+    "name": "Peacemaker",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.][After Hitler Territory,] destroy all artifacts and effects in play (including Aegis, excluding Banished).",
+    "tts_names": [
+      "Peacemaker"
+    ],
+    "card_ids": [
+      132429
+    ],
+    "alternate_id": 121029,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      1
+    ],
+    "name": "Surgeon",
+    "kind": "Ability",
+    "text": "[After a reshuffle, when there are seven or more tiles in the policy deck,] look at the top six tiles of the policy deck. Discard two tiles then shuffle the deck.",
+    "tts_names": [
+      "Surgeon"
+    ],
+    "card_ids": [
+      132430
+    ],
+    "alternate_id": 121030,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      2
+    ],
+    "name": "Jester",
+    "kind": "Ability",
+    "text": "Reshuffle the policy deck.\n-- OR --\n[Right before a player takes or looks at your abilities,] negate the active ability. Look at their abilities and take one as a free ability.",
+    "tts_names": [
+      "Jester"
+    ],
+    "card_ids": [
+      132431
+    ],
+    "alternate_id": 121031,
+    "symbols": [
+      "green lock",
+      "red mask"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      3
+    ],
+    "name": "Usurper",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.]\nStart a special election and take the president placard.\n-- OR --\nDuring this round, ignore all placard restrictions. Take the chancellor placard. It cannot be moved.",
+    "tts_names": [
+      "Usurper"
+    ],
+    "card_ids": [
+      132432
+    ],
+    "alternate_id": 121032,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      4
+    ],
+    "name": "Mentor",
+    "kind": "Ability",
+    "text": "Target a player. They discard their unused abilities and draws the same number of abilities from the ability deck. If you target yourself, you can play another ability as a free ability.",
+    "tts_names": [
+      "Mentor"
+    ],
+    "card_ids": [
+      132433
+    ],
+    "alternate_id": 121033,
+    "symbols": [
+      "yellow puppet",
+      "purple book"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      5
+    ],
+    "name": "Poisoner",
+    "kind": "Ability",
+    "text": "[After Hitler Territory,] target four other players. Place four Drink effects concealed on them. At the start of each corresponding round after this round, reveal the effects.",
+    "tts_names": [
+      "Poisoner"
+    ],
+    "card_ids": [
+      132434
+    ],
+    "alternate_id": 121034,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      6
+    ],
+    "name": "Specter",
+    "kind": "Ability",
+    "text": "[When you are dead,] choose an artifact from the deck and place it concealed in front of a target player. You can say three words. You can choose to reveal the artifact when the conditions are met. You cannot play any other abilities or be in government by using that artifact.",
+    "tts_names": [
+      "Specter"
+    ],
+    "card_ids": [
+      132435
+    ],
+    "alternate_id": 121035,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "blue"
+  },
+  {
+    "position": [
+      4,
+      7
+    ],
+    "name": "Spiritualist",
+    "kind": "Ability",
+    "text": "Target a dead player. They gain the Ethereal effect.",
+    "tts_names": [
+      "Spiritualist"
+    ],
+    "card_ids": [
+      132436
+    ],
+    "alternate_id": 121036,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "green"
+  },
+  {
+    "position": [
+      4,
+      8
+    ],
+    "name": "Messiah",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] During this round, dead players can talk, vote, use abilities, use artifacts, and be in government.\n-- OR --\n[When you are dead,] during this round, you can talk, vote, use abilities, use artifacts, and be in government. You can play another ability as a free ability.",
+    "tts_names": [
+      "Messiah"
+    ],
+    "card_ids": [
+      132437
+    ],
+    "alternate_id": 121037,
+    "symbols": [],
+    "star": "green"
+  },
+  {
+    "position": [
+      4,
+      9
+    ],
+    "name": "Denouncer",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] Target another player. They gain the Unpopular effect.",
+    "tts_names": [
+      "Denouncer"
+    ],
+    "card_ids": [
+      132438
+    ],
+    "alternate_id": 121038,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "green"
+  },
+  {
+    "position": [
+      4,
+      10
+    ],
+    "name": "Avenger",
+    "kind": "Ability",
+    "text": "[Right after your presidency is downvoted,] target a player who downvoted you. Look at their unused abilities and take one. That ability is free to play.",
+    "tts_names": [
+      "Avenger"
+    ],
+    "card_ids": [
+      132439
+    ],
+    "alternate_id": 121039,
+    "symbols": [
+      "yellow puppet",
+      "red mask"
+    ],
+    "star": "green"
+  },
+  {
+    "position": [
+      5,
+      1
+    ],
+    "name": "Gambler",
+    "kind": "Ability",
+    "text": "Guess the top tile of the policy deck. Reveal the policy then shuffle the deck. If right, gain a random ability from the ability deck as a free ability. You can put it back into the ability deck and replay Gambler. You can only play Gambler once per round. You can replay Gambler until you guessed wrong twice.",
+    "tts_names": [
+      "Gambler"
+    ],
+    "card_ids": [
+      132440
+    ],
+    "alternate_id": 121040,
+    "symbols": [
+      "green lock",
+      "purple book"
+    ],
+    "star": "green",
+    "tool_functions": [
+      "gambleStart",
+      "gambleCoroutine"
+    ]
+  },
+  {
+    "position": [
+      5,
+      2
+    ],
+    "name": "Senator",
+    "kind": "Ability",
+    "text": "Move the election tracker left or right by one step.\n-- OR --\nMove the previously elected president and chancellor placards.",
+    "tts_names": [
+      "Senator"
+    ],
+    "card_ids": [
+      132441
+    ],
+    "alternate_id": 121041,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "green"
+  },
+  {
+    "position": [
+      5,
+      3
+    ],
+    "name": "Dervish",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] [Before Hitler Territory,] target two players. They swap seats, keeping their roles and abilities. They may swap one unused ability with each other.",
+    "tts_names": [
+      "Dervish"
+    ],
+    "card_ids": [
+      132442
+    ],
+    "alternate_id": 121042,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "green",
+    "tool_functions": [
+      "dervishStart",
+      "swapObjects"
+    ]
+  },
+  {
+    "position": [
+      5,
+      4
+    ],
+    "name": "Hero",
+    "kind": "Ability",
+    "text": "[Right before you die,] you do not die until the round after the next policy is placed on a track. You can play another ability as a free ability.",
+    "tts_names": [
+      "Hero"
+    ],
+    "card_ids": [
+      132443
+    ],
+    "alternate_id": 121043,
+    "symbols": [],
+    "star": "green"
+  },
+  {
+    "position": [
+      5,
+      5
+    ],
+    "name": "Diplomat",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] Each time you are elected as chancellor, right before policies are drawn, gain a random ability from the ability deck. You can play one ability gained with Diplomat as a free ability.",
+    "tts_names": [
+      "Diplomat"
+    ],
+    "card_ids": [
+      132444
+    ],
+    "alternate_id": 121044,
+    "symbols": [
+      "purple book"
+    ],
+    "star": "green",
+    "hover_text": "Reveal this ability before voting.]Each time you are elected as chancellor, right before policies are drawn, gain a random ability from the ability deck. You can play one ability gained with Diplomat as a free ability.",
+    "note": "The opening timing bracket is present on the face."
+  },
+  {
+    "position": [
+      5,
+      6
+    ],
+    "name": "Enforcer",
+    "kind": "Ability",
+    "text": "All players (including players with Aegis) cannot use abilities or artifacts until the start of the next round.",
+    "tts_names": [
+      "Enforcer"
+    ],
+    "card_ids": [
+      132445
+    ],
+    "alternate_id": 121045,
+    "symbols": [],
+    "star": "green",
+    "hover_text": "All players (including players with Aegis) cannot use abilities until the start of the next round.",
+    "note": "The restriction covers artifacts as well as abilities, even for players with Aegis. Confirmed by the host."
+  },
+  {
+    "position": [
+      5,
+      7
+    ],
+    "name": "Dictator",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] On the next government that passes with four or more policies in the deck, instead of the president drawing tiles, you draw four policy tiles, discard one and give the rest to the president. This ability cannot be copied while it is active.",
+    "tts_names": [
+      "Dictator"
+    ],
+    "card_ids": [
+      132446
+    ],
+    "alternate_id": 121046,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "green",
+    "hover_text": "[Reveal this ability before voting.] On the next government that passes with four or more policies in the deck, instead of the president drawing tiles, you draw four policy tiles, discard one and give the rest to the president. This abiity cannot be copied while it is active."
+  },
+  {
+    "position": [
+      5,
+      8
+    ],
+    "name": "Anarchist",
+    "kind": "Ability",
+    "text": "[Right after an election fails with zero upvotes,] the election passes instead.\n-- OR --\n[Right after an election passes with zero downvotes,] the election fails instead.",
+    "tts_names": [
+      "Anarchist"
+    ],
+    "card_ids": [
+      132447
+    ],
+    "alternate_id": 121047,
+    "symbols": [],
+    "star": "green"
+  },
+  {
+    "position": [
+      5,
+      9
+    ],
+    "name": "Reporter",
+    "kind": "Ability",
+    "text": "Look at the policy deck then shuffle it. Draw three random abilities from the ability deck. Choose one ability and give it to another target player as a free ability.",
+    "tts_names": [
+      "Reporter"
+    ],
+    "card_ids": [
+      132448
+    ],
+    "alternate_id": 121048,
+    "symbols": [
+      "green lock",
+      "purple book",
+      "yellow puppet"
+    ],
+    "star": "silver"
+  },
+  {
+    "position": [
+      5,
+      10
+    ],
+    "name": "Trader",
+    "kind": "Ability",
+    "text": "During this round, all players (including dead players) can give their unused abilities to other players, but cannot give abilities given to them with Trader. You can play one ability that is given to you as a free ability.",
+    "tts_names": [
+      "Trader"
+    ],
+    "card_ids": [
+      132449
+    ],
+    "alternate_id": 121049,
+    "symbols": [],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      1
+    ],
+    "name": "Lunatic",
+    "kind": "Ability",
+    "text": "[Before Hitler Territory,] choose a direction. Each player simultaneously gives an unused ability to the player next to them in that direction.",
+    "tts_names": [
+      "Lunatic"
+    ],
+    "card_ids": [
+      132450
+    ],
+    "alternate_id": 121050,
+    "symbols": [],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      2
+    ],
+    "name": "Fisherman",
+    "kind": "Ability",
+    "text": "[When there are four or more policy tiles in the discard pile,] shuffle and draw three from the discard pile. You can choose to place exactly two tiles into the policy deck then shuffle the policy deck.",
+    "tts_names": [
+      "Fisherman"
+    ],
+    "card_ids": [
+      132451
+    ],
+    "alternate_id": 121051,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "silver",
+    "hover_text": "[When there are four or more tiles in the discard pile,] shuffle and draw three from the discard pile. You can choose to place exactly two tiles into the policy deck then shuffle the policy deck.",
+    "tool_functions": [
+      "fisherStart"
+    ]
+  },
+  {
+    "position": [
+      6,
+      3
+    ],
+    "name": "Trickster",
+    "kind": "Ability",
+    "text": "[Reveal this ability before voting.] Move an unused presidential power tile to an unoccupied non game-ending spot.\n-- OR --\nSwap the position of two unused presidential power tiles.",
+    "tts_names": [
+      "Trickster"
+    ],
+    "card_ids": [
+      132452
+    ],
+    "alternate_id": 121052,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      4
+    ],
+    "name": "Magician",
+    "kind": "Ability",
+    "text": "[Right after a government is elected,] the chancellor draws policy tiles instead of the president. The chancellor gains the presidential power. If Dictator is active, the chancellor draws four tiles and the Dictator receives two.",
+    "tts_names": [
+      "Magician"
+    ],
+    "card_ids": [
+      132453
+    ],
+    "alternate_id": 121053,
+    "symbols": [],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      5
+    ],
+    "name": "Naysayer",
+    "kind": "Ability",
+    "text": "[As the president or chancellor,] discard all of the policy tiles, ending the round. The election tracker does not move.",
+    "tts_names": [
+      "Naysayer"
+    ],
+    "card_ids": [
+      132454
+    ],
+    "alternate_id": 121054,
+    "symbols": [],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      6
+    ],
+    "name": "Elitist",
+    "kind": "Ability",
+    "text": "[When revealed, this ability is free to play.] [Right after you draw policy tiles from the deck or receive policy tiles,] shuffle the policy tiles back into the deck and draw the same number of policy tiles.",
+    "tts_names": [
+      "Elitist"
+    ],
+    "card_ids": [
+      132455
+    ],
+    "alternate_id": 121055,
+    "symbols": [],
+    "star": "silver"
+  },
+  {
+    "position": [
+      6,
+      7
+    ],
+    "name": "Scout",
+    "kind": "Ability",
+    "text": "[Right after a player looks at policies, abilities or artifacts,] you also look at them and everything they discard. Once per game, look at the top tile of the policy deck and choose whether or not to discard it.",
+    "tts_names": [
+      "Scout"
+    ],
+    "card_ids": [
+      132456
+    ],
+    "alternate_id": 121056,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "silver",
+    "hover_text": "[Right after a player looks at policies, abilities, or artifacts,] you also look at them and everything they discard. Once per game, look at the top tile of the policy deck and choose whether or not to discard it."
+  },
+  {
+    "position": [
+      6,
+      8
+    ],
+    "name": "Spelunker",
+    "kind": "Ability",
+    "text": "[As the chancellor, after receiving policy tiles,] reveal the top policy of the discard pile and play it. Discard the other policy tiles.\n-- OR --\nLook at either the first or second policy at the top of the discard pile.",
+    "tts_names": [
+      "Spelunker"
+    ],
+    "card_ids": [
+      132457
+    ],
+    "alternate_id": 121057,
+    "symbols": [
+      "green lock"
+    ],
+    "star": "silver",
+    "hover_text": "[As the chancellor, after receiving policy tiles], reveal the top policy of the discard pile and play it. Discard the other policy tiles.\n-- OR --\nLook at either the first or second policy at the top of the discard pile.",
+    "tool_functions": [
+      "spelunStart"
+    ]
+  },
+  {
+    "position": [
+      6,
+      9
+    ],
+    "name": "Detective",
+    "kind": "Ability",
+    "text": "[After Hitler Territory,] target half of the other players, rounded up. Shuffle their party membership cards, discard one, and look at them.",
+    "tts_names": [
+      "Detective"
+    ],
+    "card_ids": [
+      132458
+    ],
+    "alternate_id": 121058,
+    "symbols": [
+      "yellow puppet"
+    ],
+    "star": "silver",
+    "tool_functions": [
+      "sdStart"
+    ]
+  },
+  {
+    "position": [
+      6,
+      10
+    ],
+    "name": "Visionary",
+    "kind": "Ability",
+    "text": "[After Hitler Territory,] look at the ability deck. Look at an unused ability from each player (including dead players). Look at every concealed ability, effect and artifact in play.",
+    "tts_names": [
+      "Visionary"
+    ],
+    "card_ids": [
+      132459
+    ],
+    "alternate_id": 121059,
+    "symbols": [
+      "purple book",
+      "red mask"
+    ],
+    "star": "silver"
+  },
+  {
+    "position": [
+      7,
+      1
+    ],
+    "name": "Mark of Shame",
+    "kind": "Joke marker",
+    "text": "You didn't read the card. Reading the card explains the card.",
+    "tts_names": [
+      "Mark of Shame"
+    ],
+    "card_ids": [
+      133500
+    ],
+    "note": "Host ruling. A parody marker for misplaying or misunderstanding a card. It has no mechanical penalty and is excluded from gameplay effects."
+  },
+  {
+    "position": [
+      7,
+      2
+    ],
+    "name": "Banished",
+    "kind": "Effect",
+    "text": "This effect cannot be removed. You cannot vote, use abilities or use artifacts. This effect has priority over Lobbyist.",
+    "tts_names": [
+      "Banished"
+    ],
+    "card_ids": [
+      133501
+    ],
+    "source_abilities": [
+      "Soulmate"
+    ]
+  },
+  {
+    "position": [
+      7,
+      3
+    ],
+    "name": "Silenced",
+    "kind": "Effect",
+    "text": "You cannot vote, speak, or use abilities until the round after the next policy is placed on a track.",
+    "tts_names": [
+      "Silenced"
+    ],
+    "card_ids": [
+      133502
+    ],
+    "source_abilities": [
+      "Silencer"
+    ]
+  },
+  {
+    "position": [
+      7,
+      4
+    ],
+    "name": "Aegis",
+    "kind": "Effect",
+    "text": "When you gain this effect, destroy all artifacts and effects on you. You cannot be affected by other players' abilities.",
+    "tts_names": [
+      "Aegis"
+    ],
+    "card_ids": [
+      133503
+    ],
+    "source_abilities": [
+      "Guardian Angel"
+    ],
+    "also_granted_by": [
+      "Amulet of Warding"
+    ]
+  },
+  {
+    "position": [
+      7,
+      5
+    ],
+    "name": "Mighty",
+    "kind": "Effect",
+    "text": "You can play more than one ability.",
+    "tts_names": [
+      "Mighty"
+    ],
+    "card_ids": [
+      133504
+    ],
+    "source_abilities": [
+      "Swindler"
+    ]
+  },
+  {
+    "position": [
+      7,
+      6
+    ],
+    "name": "Tracked",
+    "kind": "Effect",
+    "text": "The Big-Brother can look at your vote and abilities. Once per game, they can decide your next vote.",
+    "tts_names": [
+      "Tracked"
+    ],
+    "card_ids": [
+      133505
+    ],
+    "source_abilities": [
+      "Big Brother"
+    ]
+  },
+  {
+    "position": [
+      7,
+      7
+    ],
+    "name": "Unpopular",
+    "kind": "Effect",
+    "text": "You are ineligible for government until the round after the next policy is placed on a track. This effect has priority over Usurper.",
+    "tts_names": [
+      "Unpopular"
+    ],
+    "card_ids": [
+      133506
+    ],
+    "source_abilities": [
+      "Denouncer"
+    ]
+  },
+  {
+    "position": [
+      7,
+      8
+    ],
+    "name": "Ethereal",
+    "kind": "Effect",
+    "text": "If you are dead, you vote, but cannot be in government, speak, use abilities or use artifacts. The Spiritualist can nominate you as chancellor.",
+    "tts_names": [
+      "Ethereal"
+    ],
+    "card_ids": [
+      133507
+    ],
+    "source_abilities": [
+      "Spiritualist"
+    ]
+  },
+  {
+    "position": [
+      7,
+      9
+    ],
+    "name": "Protected",
+    "kind": "Effect",
+    "text": "[Right before you die,] the Pacifist decides whether or not you die. You then lose this effect.",
+    "tts_names": [
+      "Protected"
+    ],
+    "card_ids": [
+      133508
+    ],
+    "source_abilities": [
+      "Pacifist"
+    ]
+  },
+  {
+    "position": [
+      7,
+      10
+    ],
+    "name": "Inspected (gold)",
+    "kind": "Effect",
+    "text": "You have been chosen by the Detective.",
+    "tts_names": [
+      "Inspected 1"
+    ],
+    "card_ids": [
+      133509,
+      133510,
+      133511,
+      133512,
+      133513
+    ],
+    "source_abilities": [
+      "Detective"
+    ],
+    "note": "Detective target marker. Gold and purple distinguish sets, not party membership."
+  },
+  {
+    "position": [
+      8,
+      1
+    ],
+    "name": "Inspected (purple)",
+    "kind": "Effect",
+    "text": "You have been chosen by the Detective.",
+    "tts_names": [
+      "Inspected 2"
+    ],
+    "card_ids": [
+      133514,
+      133515,
+      133516,
+      133517,
+      133518
+    ],
+    "source_abilities": [
+      "Detective"
+    ],
+    "note": "Detective target marker. Gold and purple distinguish sets, not party membership."
+  },
+  {
+    "position": [
+      8,
+      2
+    ],
+    "name": "Deadly Drink",
+    "kind": "Drink",
+    "text": "[At the start of the fifth round after Poisoner was played,] you die.",
+    "tts_names": [
+      "Deadly Drink 1",
+      "Deadly Drink 2"
+    ],
+    "card_ids": [
+      132200,
+      132300
+    ],
+    "source_abilities": [
+      "Poisoner"
+    ],
+    "round_offset": 5
+  },
+  {
+    "position": [
+      8,
+      3
+    ],
+    "name": "Corrosive Drink",
+    "kind": "Drink",
+    "text": "[At the start of the third round after Poisoner was played,] you replace a random unused ability with the Sloth ability.",
+    "tts_names": [
+      "Corrosive Drink 1",
+      "Corrosive Drink 2"
+    ],
+    "card_ids": [
+      132201,
+      132301
+    ],
+    "note": "Corrosive Drink refers to Sloth. Preserve that dependency outside the pictured set.",
+    "source_abilities": [
+      "Poisoner"
+    ],
+    "references": [
+      "Sloth"
+    ],
+    "round_offset": 3
+  },
+  {
+    "position": [
+      8,
+      4
+    ],
+    "name": "Nauseating Drink",
+    "kind": "Drink",
+    "text": "[At the start of the first round after Poisoner was played,] you cannot play any abilities on this round.",
+    "tts_names": [
+      "Nauseating Drink 1",
+      "Nauseating Drink 2"
+    ],
+    "card_ids": [
+      132202,
+      132302
+    ],
+    "source_abilities": [
+      "Poisoner"
+    ],
+    "round_offset": 1
+  },
+  {
+    "position": [
+      8,
+      5
+    ],
+    "name": "Refreshing Drink",
+    "kind": "Drink",
+    "text": "[At the start of the fifth round after Poisoner was played,] you drink a refreshing glass of water.",
+    "tts_names": [
+      "Refreshing Drink 1",
+      "Refreshing Drink 2"
+    ],
+    "card_ids": [
+      132203,
+      132303
+    ],
+    "source_abilities": [
+      "Poisoner"
+    ],
+    "round_offset": 5
+  },
+  {
+    "position": [
+      8,
+      6
+    ],
+    "name": "Clever",
+    "kind": "Enchantment",
+    "text": "Increase or decrease the value of a number by 1.",
+    "tts_names": [
+      "Enchantment: Clever"
+    ],
+    "card_ids": [
+      133519
+    ],
+    "source_abilities": [
+      "Enchanter"
+    ]
+  },
+  {
+    "position": [
+      8,
+      7
+    ],
+    "name": "Indomitable",
+    "kind": "Enchantment",
+    "text": "This ability cannot be copied or affected.",
+    "tts_names": [
+      "Enchantment: Indomitable"
+    ],
+    "card_ids": [
+      133520
+    ],
+    "source_abilities": [
+      "Enchanter"
+    ]
+  },
+  {
+    "position": [
+      8,
+      8
+    ],
+    "name": "Experienced",
+    "kind": "Enchantment",
+    "text": "This ability is free to play.",
+    "tts_names": [
+      "Enchantment: Experienced"
+    ],
+    "card_ids": [
+      133521
+    ],
+    "source_abilities": [
+      "Enchanter"
+    ]
+  },
+  {
+    "position": [
+      8,
+      9
+    ],
+    "name": "Vengeful",
+    "kind": "Enchantment",
+    "text": "You can play this ability even if you are silenced, banished, or dead.",
+    "tts_names": [
+      "Enchantment: Vengeful"
+    ],
+    "card_ids": [
+      133522
+    ],
+    "source_abilities": [
+      "Enchanter"
+    ]
+  },
+  {
+    "position": [
+      8,
+      10
+    ],
+    "name": "Vigorous",
+    "kind": "Enchantment",
+    "text": "After five rounds, you can reveal and play this ability a second time.",
+    "tts_names": [
+      "Enchantment: Vigorous"
+    ],
+    "card_ids": [
+      133523
+    ],
+    "source_abilities": [
+      "Enchanter"
+    ],
+    "round_offset": 5
+  },
+  {
+    "position": [
+      9,
+      1
+    ],
+    "name": "Cursed Crown",
+    "kind": "Artifact",
+    "text": "[Reveal right after the player is elected as president.] You die. If you die, the government is cancelled and the election tracker does not move.",
+    "tts_names": [
+      "Artifact: Cursed Crown"
+    ],
+    "card_ids": [
+      122400
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      2
+    ],
+    "name": "Ring of Power",
+    "kind": "Artifact",
+    "text": "[Reveal right after the player is elected as president.] You can play more than one ability.",
+    "tts_names": [
+      "Artifact: Ring of Power"
+    ],
+    "card_ids": [
+      122401
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "note": "Permits multiple ability plays. The card does not name the Mighty effect.",
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      3
+    ],
+    "name": "Amulet of Warding",
+    "kind": "Artifact",
+    "text": "[Reveal anytime.] You gain the Aegis effect.",
+    "tts_names": [
+      "Artifact: Amulet of Warding"
+    ],
+    "card_ids": [
+      122402
+    ],
+    "hover_text": "[Reveal anytime.] You gain the Aegis effect for three rounds.",
+    "note": "The face grants Aegis without a printed three-round timer. Confirmed by the host.",
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      4
+    ],
+    "name": "Nullification Collar",
+    "kind": "Artifact",
+    "text": "[Reveal right after the player plays an ability.] Your ability is negated.",
+    "tts_names": [
+      "Artifact: Nullification Collar"
+    ],
+    "card_ids": [
+      122403
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      5
+    ],
+    "name": "Last Horcrux",
+    "kind": "Artifact",
+    "text": "[Reveal right before the player dies.] You do not die.",
+    "tts_names": [
+      "Artifact: Last Horcrux"
+    ],
+    "card_ids": [
+      122404
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      6
+    ],
+    "name": "Mirror of Kalandra",
+    "kind": "Artifact",
+    "text": "[Reveal anytime. Cannot be revealed if it is on yourself.] The owner of the artifact reveals and plays a copy of your ability.",
+    "tts_names": [
+      "Artifact: Mirror of Kalandra"
+    ],
+    "card_ids": [
+      122405
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      7
+    ],
+    "name": "Staff of Necromancy",
+    "kind": "Artifact",
+    "text": "[Reveal anytime the player is dead.] You vote this round. The owner of the artifact decides how you vote. You give the owner of the artifact an unused ability as a free ability.",
+    "tts_names": [
+      "Artifact: Staff of Necromancy"
+    ],
+    "card_ids": [
+      122406
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      8
+    ],
+    "name": "Sword of Accolades",
+    "kind": "Artifact",
+    "text": "[Reveal before voting.] Start a special election where you are the president.",
+    "tts_names": [
+      "Artifact: Sword of Accolades"
+    ],
+    "card_ids": [
+      122407
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      9
+    ],
+    "name": "Forbidden Grimoire",
+    "kind": "Artifact",
+    "text": "[Reveal anytime.] Draw three random abilities from the ability deck. Keep one ability as a free ability.",
+    "tts_names": [
+      "Artifact: Forbidden Grimoire"
+    ],
+    "card_ids": [
+      122408
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "ownership_transfer": "Knight"
+  },
+  {
+    "position": [
+      9,
+      10
+    ],
+    "name": "Dagger of Compulsion",
+    "kind": "Artifact",
+    "text": "[Reveal right after the player is elected as president.] The owner of the artifact becomes the president instead of you. You keep the presidential power unless Magician was played.",
+    "tts_names": [
+      "Artifact: Dagger of Compulsion"
+    ],
+    "card_ids": [
+      122409
+    ],
+    "source_abilities": [
+      "Harbinger",
+      "Collector",
+      "Specter"
+    ],
+    "references": [
+      "Magician"
+    ],
+    "ownership_transfer": "Knight"
+  }
+]

@@ -1,0 +1,10 @@
+{
+  "name": "Wager",
+  "description": "[FF4040][Reveal this ability before voting. You cannot be in this government.] [FFFFFF]Publicly bet that this government will enact a [0080F8]Liberal [FFFFFF]or a [FF4040]Fascist [FFFFFF]policy.\nIf you’re right, draw two random abilities. Place one face down on the table as a [3BC05E]free ability [FFFFFF]and keep the other in your hand.\nIf you’re wrong, gain the [40E0D0]Unpopular [FFFFFF]effect.\nIf no policy is enacted, take this ability back as a [3BC05E]free ability.[-]",
+  "face_file": "wager.png",
+  "sheet": 1367,
+  "guid": "a0ac67",
+  "play_guid": "a0ad67",
+  "reference": {"guid": "a0ae67", "slot": 6},
+  "symbols": ["book"]
+}

@@ -1,0 +1,215 @@
+"""Read-only checks against the currently linked TTS table. Does not load or save."""
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+from collections import Counter
+from pathlib import Path
+
+from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, PRACTICE_GUID, PROJECT, ROOT, assemble, plain, require,
+                       script_files, top)
+
+
+def cli(*args, table=None):
+    exe = os.environ.get("TTS_CLI") or str(Path.home()/".tts"/("tts.exe" if os.name == "nt" else "tts"))
+    command = [exe, "--json", "--timeout", "60"]
+    if table:
+        command.extend(["--expect-table", table])
+    response = subprocess.run(command + list(args), capture_output=True, timeout=70)
+    try:
+        result = json.loads(response.stdout)
+    except ValueError as exc:
+        raise ValueError("Could not read TTS response. Check the game and TTS_CLI.") from exc
+    if result.get("state") != "succeeded":
+        raise ValueError(result.get("error") or "Incomplete TTS operation")
+    return result["result"]
+
+
+def normalize(source):
+    return source.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def check_artwork(read, expected):
+    guids = [ABILITIES] + [obj["GUID"] for obj in expected["ObjectStates"]
+                           if obj.get("GMNotes") == "Ability reference"]
+    query = """
+    if started then return 'in_play' end
+    local result = {}
+    for _, guid in ipairs(JSON.decode([==[OBJECT_IDS]==])) do
+        local obj = getObjectFromGUID(guid)
+        if not obj then return 'missing object ' .. guid end
+        local raw = obj.getJSON()
+        if raw:lower():find('file://', 1, true) then return 'local image on ' .. guid end
+        local counts = {}
+        for url in raw:gmatch('https://steamusercontent%-a%.akamaihd%.net/ugc/%d+/%x+/') do
+            counts[url] = (counts[url] or 0) + 1
+        end
+        result[guid] = counts
+    end
+    return JSON.encode(result)
+    """.replace("OBJECT_IDS", json.dumps(guids))
+    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
+    require(value.startswith("{"), f"Cannot verify multiplayer artwork ({value})")
+    counts = json.loads(value)
+    for guid in guids:
+        raw = json.dumps(top(expected, guid))
+        links = Counter(re.findall(r"https://steamusercontent-a\.akamaihd\.net/ugc/\d+/[0-9a-fA-F]+/", raw))
+        require(links and links == counts.get(guid), f"Unexpected Steam Cloud images on {guid}")
+    print("Steam Cloud images match the multiplayer deck and reference tiles.")
+
+
+def check_gallery(read, expected):
+    """Respect saved exclusions while checking the linked scripts and physical decks."""
+    query = """
+    local panel = getObjectFromGUID('a0af10')
+    if not panel or not getObjectFromGUID('03b376') then return 'missing gallery or player tribute' end
+    return panel.call('onSave')
+    """
+    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
+    require(value and value.startswith("{"), f"Check the set gallery ({value})")
+    actual = json.loads(value)
+    # Optional public Highlight Players markings can differ from the blank setup.
+    actual.pop("marks", None)
+    compiled = json.loads(top(expected, GALLERY_GUID)["LuaScriptState"])
+    require(len(actual["sets"]) == len(compiled["sets"]), "Unexpected set count")
+    needed, additions = set(), []
+    for group, original in zip(actual["sets"], compiled["sets"]):
+        enabled = group["enabled"]
+        require(type(enabled) is bool, "Invalid album selection")
+        group["enabled"] = original["enabled"]
+        for card in group["cards"]:
+            removed = card.pop("out", False)
+            require(type(removed) is bool, "Invalid card selection")
+            if enabled and not removed:
+                additions.append(json.loads(card["raw"]))
+                needed.update(card.get("uses", []))
+    require(actual == compiled, "Set definitions or linked effects changed")
+    pieces = [json.loads(piece["raw"]) for key, piece in actual["pieces"].items()
+              if key in needed and not piece.get("core")]
+    for guid, chosen in ((ABILITIES, additions), (EFFECTS, pieces)):
+        deck = top(expected, guid)
+        base = len(compiled["base"][guid])
+        cards = deck["ContainedObjects"][:base] + chosen
+        deck["ContainedObjects"] = cards
+        deck["DeckIDs"] = [c["CardID"] for c in cards]
+        deck["CustomDeck"] = {str(c["CardID"] // 100): c["CustomDeck"][str(c["CardID"] // 100)]
+                              for c in cards}
+    print(f"Gallery has {len(additions)} selected additions and {len(pieces)} new effects.")
+
+
+def check_live(*, multiplayer=False, practice=False, gallery=False):
+    expected = assemble(multiplayer=multiplayer, practice=practice, gallery=gallery)
+    status = cli("status")
+    require(status["ready"] and status["creatorAvailable"], "Open the linked table as host")
+    table_id = status["tableId"]
+
+    def read(*args):
+        return cli(*args, table=table_id)
+
+    project = read("call", "project.status")
+    require(project["linked"] and Path(project["folder"]).resolve() == PROJECT.resolve()
+            and project["projectUrl"] == expected["ProjectURL"], "The active project is different")
+    _, paths = script_files(practice=practice, gallery=gallery)
+    checks = read("scripts", "check", "--source", "saved")
+    require(checks["complete"] and all(p["complete"] and p["state"] == "complete"
+                                      for p in checks["projects"]), "Lua analysis is incomplete")
+    active = {p["guid"] for p in checks["projects"]}
+    require((GALLERY_GUID in active) == gallery, "Check the selected save and --gallery flag")
+    require((PRACTICE_GUID in active) == practice, "Check the selected save and --practice flag")
+    started = read("call","lua.run","--args",json.dumps({"script": "return started or false"}))["value"]
+    if started:
+        # Setup removes the drafter and reference templates, then spawns
+        # per-player controls and note boards with fresh object IDs.
+        missing = set(paths) - active
+        require(missing <= {"f6877f", "03b376", "780217"}, f"Missing live scripts: {missing}")
+        paths = {guid: path for guid,path in paths.items() if guid in active}
+    else:
+        require(set(paths) == active, "Unexpected set of active setup scripts")
+    for guid in paths:
+        obj = expected if guid == "global" else top(expected, guid)
+        live = read("scripts", "get", guid)
+        for field, source in (("script", "LuaScript"), ("ui", "XmlUI")):
+            require(normalize(live[field]) == normalize(obj.get(source, "")),
+                    f"Saved {field} differs from project for {guid}")
+    print(f"{len(paths)} active Lua sources and their UI match the linked project.")
+
+    notebook = read("notebook", "list")["pages"]
+    page = next(p for p in notebook if p["title"] == "Expansion")
+    body = read("notebook", "get", "--id", str(page["id"]))["body"]
+    require(body.get("nextOffset") is None, "Expansion notebook was truncated")
+    actual = normalize(body["text"])
+    require(actual == normalize(expected["TabStates"]["11"]["body"]), "Expansion notebook changed")
+    print("Expansion notebook matches the development save.")
+
+    if gallery:
+        check_gallery(read, expected)
+    # Only the public setup decks are read. Avoid hands, roles, messages and player IDs.
+    query = """
+    if started or #(players or {}) >= 5 then return 'in_play' end
+    local draft = getObjectFromGUID('f6877f')
+    if draft and (draft.getVar('draftStarted') or #(draft.getTable('seatedTable') or {}) >= 2) then
+        return 'drafting'
+    end
+    local summary = {deal = options.expansionAmount, decks = {}}
+    for _, guid in ipairs({'a0f25c', 'c66a7a'}) do
+        local deck = getObjectFromGUID(guid)
+        if not deck then return 'missing_deck' end
+        local cards = {}
+        for _, card in ipairs(deck.getObjects()) do
+            table.insert(cards, {name=card.name, description=card.description})
+        end
+        summary.decks[guid] = cards
+    end
+    return JSON.encode(summary)
+    """
+    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
+    if value in ("in_play", "drafting"):
+        print("Draft or game in progress. Skipping setup deck comparisons.")
+    else:
+        require(value != "missing_deck", "A setup deck is no longer in place")
+        info = json.loads(value)
+        for guid, cards in info["decks"].items():
+            deck = top(expected, guid)
+            saved = Counter((plain(c["Nickname"]), plain(c["Description"])) for c in deck["ContainedObjects"])
+            current = Counter((plain(c["name"]), plain(c["description"])) for c in cards)
+            require(current == saved, f"Unexpected contents of {deck['Nickname']}")
+        print(f"Deck names, card counts and descriptions match. The deal is set to {info['deal']}.")
+        if multiplayer or gallery:
+            check_artwork(read, expected)
+
+    diagnostics = [{"guid": p["guid"], "file": f["path"], **item}
+                   for p in checks["projects"] for f in p["files"] for item in f["diagnostics"]]
+    output = ROOT / ".local" / "diagnostics.json"
+    output.parent.mkdir(exist_ok=True)
+    output.write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
+    counts = Counter(item["severity"] for item in diagnostics)
+    print(f"Lua analysis completed with {counts[1]} errors and {counts[2]} warnings.")
+    require(counts[1] == 0, "See .local/diagnostics.json for errors")
+    if practice:
+        require(started, "Wait for practice to deal in five-seat Hotseat")
+        controls = read("ui", "list", "--guid", "c09dbd")["controls"]
+        require({"Fail vote", "Pass vote", "Nominate", "Red dies", "My draws", "Tool", "Reply", "Deal 3", "Finish hand"} <=
+                {c["text"] for c in controls if c["interactable"]}, "Missing practice controls")
+        for number in range(1, 10):
+            guid = f"a0ad6{number}"
+            buttons = read("ui", "list", "--guid", guid)["controls"]
+            labels = {"Play", "Release"} if number == 6 else {"Play"}
+            require(any(c["text"] in labels and c["interactable"] for c in buttons),
+                    f"Missing face-up practice control on {guid}")
+        print("Hotseat practice has its practice controls and all nine playable cards.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    variant = parser.add_mutually_exclusive_group()
+    variant.add_argument("--multiplayer", action="store_true",
+                        help="Check Steam Cloud images on the multiplayer table before play")
+    variant.add_argument("--practice", action="store_true", help="Check the active Hotseat practice")
+    variant.add_argument("--gallery", "--latest", action="store_true", help="Check the table with community sets")
+    args = parser.parse_args()
+    try:
+        check_live(multiplayer=args.multiplayer, practice=args.practice, gallery=args.gallery)
+    except (OSError, ValueError, KeyError, StopIteration, subprocess.TimeoutExpired) as exc:
+        sys.exit(f"Live check failed. {exc or 'Expansion notebook missing'}")

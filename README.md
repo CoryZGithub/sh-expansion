@@ -4,6 +4,27 @@
 
 Local Tabletop Simulator development project for the host’s version of SH Expansion. The starting point is the installed Workshop table `1722851473`, Consolidator Edition 112, expansion 1.12.10. The original Workshop file is unchanged.
 
+## Try Community Sets
+
+![Dekko’s nine cards and the Community Sets controls](assets/abilities/community-gallery.png)
+
+**Joining a game?** The host loads v5. Find the green panel beside the player tribute and click **Open album** to read cards privately. The table starts with 60 standard abilities. Before **Start** or **Start Draft**, the host or a promoted player can click **Set OFF** to add Dekko’s nine, then click **IN** on any card they want to leave out. You can keep reading the album after the deal.
+
+**Hosting from this repository on Windows?** The saved game is built locally from your copy of the Workshop table. The repository contains the scripts and card faces. It excludes the Workshop save and private sessions.
+
+1. Load [the original Workshop table](https://steamcommunity.com/sharedfiles/filedetails/?id=1722851473) in Tabletop Simulator so the matching JSON is installed. The builder checks its revision. If the Workshop has changed, see [the source check](#commands) before proceeding.
+2. Download or clone this project. With Python 3.10 or later, run both commands from the project folder.
+
+   ```powershell
+   python tools/expansion.py build --latest
+   python tools/expansion.py check --latest
+   ```
+
+3. Copy `build/TS_Save_1055674.json` to `Documents/My Games/Tabletop Simulator/Saves`. If that slot is taken, give the copy another unused `TS_Save_<number>.json` filename. Keep your existing saves.
+4. Open **Games → Saved Games → Secret Hitler Expansion v5** in a normal lobby. To leave every seat open, choose Grey. A Project Folder link is only needed for live script editing.
+
+**Have a set idea?** Start with one moment at the table. Say when the card can be played, who chooses, and what the other players see. Read [how sets and supporting pieces fit together](sets/README.md#how-another-set-fits), see [a sample card](additions/oracle.json), or explore [all nine plays](additions/Playing.md).
+
 ## Start here
 
 - [New abilities and controls](additions/Playing.md) covers Wager, Scavenger, Benefactor and the six earlier additions.

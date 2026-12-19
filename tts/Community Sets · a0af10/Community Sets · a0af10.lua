@@ -6,7 +6,7 @@ local counterFor = {[ABILITIES]='b525aa', [EFFECTS]='4738c3'}
 local config, featured
 local books, refs = {}, {}
 local busy, locked = false, false
-local render, refresh, openBook, closeBook
+local render, refresh, openBook, closeBook, updateReference
 
 local function setupEnded()
     if locked or Global.getVar('started') or #(Global.getTable('players') or {}) >= 5 then return true end
@@ -26,6 +26,47 @@ local function included(set, card)
     return set.enabled and not card.out
 end
 
+-- A version is an alternate print in the same slot. Both of its physical
+-- states still mean plain face / Play. A reader's preview never enters config.
+local function version(card, id)
+    if id then
+        for _,other in ipairs(card.versions or {}) do
+            if other.id==id then return other end
+        end
+    end
+    return card
+end
+
+local function chosen(card) return version(card,card.selected) end
+
+local function nextVersion(card, current)
+    if current == card then return card.versions[1] end
+    for i,other in ipairs(card.versions) do
+        if current==other then return card.versions[i+1] or card end
+    end
+end
+
+local function number(card, print)
+    local n = 1 + #(card.versions or {})
+    for i,other in ipairs(card.versions or {}) do if other==print then return n-i end end
+    return n
+end
+
+-- Called by both State 2 and the Expansion Tool. Older albums have no versions.
+function galleryVersion(args)
+    if not config then return end
+    for _,set in ipairs(config.sets) do
+        for _,card in ipairs(set.cards) do
+            if card.id==args.id and card.versions then return chosen(card).id end
+        end
+    end
+end
+
+function galleryPiece(args)
+    local piece = config and config.pieces[args.id]
+    return piece and piece.raw
+end
+
 local function count(set)
     local n = 0
     for _,card in ipairs(set.cards) do
@@ -42,8 +83,9 @@ local function selection()
     for _,set in ipairs(config.sets) do
         for _,card in ipairs(set.cards) do
             if included(set, card) then
-                table.insert(result[ABILITIES], card)
-                for _,key in ipairs(card.uses or {}) do
+                local print = chosen(card)
+                table.insert(result[ABILITIES], print)
+                for _,key in ipairs(print.uses or {}) do
                     local piece = config.pieces[key]
                     if not piece.core and not need[key] then
                         need[key] = true
@@ -58,7 +100,7 @@ end
 
 local function sameCards(a, b)
     if #a ~= #b then return false end
-    for i,c in ipairs(a) do if c.guid ~= b[i].guid then return false end end
+    for i,c in ipairs(a) do if c.raw ~= b[i].raw then return false end end
     return true
 end
 
@@ -151,7 +193,7 @@ local function apply(before, after)
     return true
 end
 
-local function changeSelection(player, set, card, reset)
+local function changeSelection(player, set, card, reset, print)
     if not editor(player) then
         hint(player, setupEnded() and 'The deck is locked for this game.' or 'Only the host or a promoted player can edit the deck.')
         return
@@ -159,9 +201,11 @@ local function changeSelection(player, set, card, reset)
     if busy then return end
     busy = true
     local before = selection()
-    local enabled, old = set.enabled, {}
+    local enabled, old, previous = set.enabled, {}, card and card.selected
     for i,item in ipairs(set.cards) do old[i] = item.out end
-    if reset then
+    if print then
+        card.selected = print ~= card and print.id or nil
+    elseif reset then
         set.enabled = true
         for _,item in ipairs(set.cards) do item.out = nil end
     elseif card then
@@ -182,10 +226,18 @@ local function changeSelection(player, set, card, reset)
     local ok, changed = pcall(apply, before, selection())
     if not ok or not changed then
         set.enabled = enabled
+        if card then card.selected = previous end
         for i,item in ipairs(set.cards) do item.out = old[i] end
         if not ok then log(changed, 'Community Sets') end
         hint(player, locked and 'Reload the setup save before dealing.' or
             'Return the complete decks to their setup spots before changing sets.')
+    elseif print then
+        for _,book in pairs(books) do
+            if config.sets[book.setIndex].cards[book.index] == card then
+                book.preview,book.link,book.zoom = nil,0,false
+            end
+        end
+        if card.ref then updateReference(card) end
     end
     Wait.frames(function() busy = false end, 4)
     refresh()
@@ -366,7 +418,8 @@ local function buildBook()
 
     button('restoreSet','Include all',141,568,171,34,17,'#E7CDA1',ink,'#C29754')
     -- Reading page. The actual face can also be enlarged without changing the table.
-    text('cardTitle','',475,94,532,55,34,wine)
+    text('cardTitle','',469,94,312,55,33,wine)
+    button('version','',786,101,223,40,18,'#E7CDA1',ink,'#C29754')
     block('headlineRule',484,151,516,1,'#BF9351')
     block('lozenge',735,146,11,11,'#A2743D')
     local cover=button('zoom','',476,179,233,325,16,'#1E1211',ivory,'#AC803F')
@@ -406,7 +459,10 @@ render = function(color)
     if not book then return end
     local set = currentSet(book)
     local card = set.cards[book.index]
-    local links = linkedEntries(card)
+    local activePrint = chosen(card)
+    local print = book.preview and version(card,book.preview) or activePrint
+    local preview = print ~= activePrint
+    local links = linkedEntries(print)
     local detail = links[book.link]
     local editing = editor(Player[color])
     local edits, cache = {}, book.cache
@@ -452,10 +508,10 @@ render = function(color)
         show(name,row~=nil)
         if row then
             local active = included(set,row)
-            style(face,'backgroundImage',row.art)
+            style(face,'backgroundImage',chosen(row).art)
             style(face,'borderColor',index==book.index and '#AC4520' or '#AC894A')
             style(face,'opacity',active and 1 or 0.57)
-            caption(name,row.name)
+            caption(name,row.name..(row.versions and ('  v'..number(row,chosen(row))) or ''))
             style(name,'color',index==book.index and '#9B381E' or ink)
             label(pick,active and 'IN' or 'OUT')
             style(pick,'background',active and jade or rust)
@@ -468,31 +524,40 @@ render = function(color)
     show('restoreSet',restore)
     show('folio',not restore)
     caption('folio',pages>1 and ('Page '..(math.floor(first/9)+1)..' of '..pages) or 'Select a card to read')
-    local text = (detail or card).text
-    caption('cardTitle',(detail or card).name)
+    local text = (detail or print).text
+    local title = (detail or print).name
+    caption('cardTitle',title)
+    style('cardTitle','fontSize',#title>16 and 22 or #title>12 and 27 or 33)
+    local versionText = 'v'..number(card,print)..'  ·  '..(print.label or '')
+    label('version',card.versions and (versionText..'   ›') or 'Version 1')
+    put('version','enabled',card.versions~=nil)
+    style('version','background',preview and '#F1CC83' or card.versions and '#E7CDA1' or '#F0DEC0')
+    style('version','fontSize',#versionText>25 and 14 or 18)
+    local art = detail and detail.art or print.art
+    caption('zoomHint',preview and ('Preview   /   v'..number(card,activePrint)..' selected') or 'Enlarge face')
     caption('rules',text)
     style('rules','fontSize',#text>395 and 15 or #text>295 and 16 or #text>225 and 18 or 20)
-    style('rules','height',detail and 302 or 365)
-    style('zoom','backgroundImage',card.art)
+    style('rules','height',detail and #links>1 and 302 or 365)
+    style('zoom','backgroundImage',art)
     show('cardNumber',#links==0)
     caption('cardNumber','Card '..book.index..' of '..#set.cards)
     show('links',#links>0)
     if #links>0 then
-        local category = #card.uses==1 and config.pieces[card.uses[1]].name or 'Linked effects'
+        local category = #print.uses==1 and config.pieces[print.uses[1]].name or 'Linked effects'
         label('links',detail and ('Back to '..card.name) or (category..'  ›'))
     end
     for _,id in ipairs({'prevLink','nextLink','linkCount'}) do show(id,detail~=nil and #links>1) end
     if detail then caption('linkCount',book.link..' of '..#links) end
     local active = included(set,card)
-    label('include', editing and ((active and 'Remove ' or 'Add ')..card.name)
-          or (active and 'In the deck' or 'Left out'))
-    style('include','fontSize',#card.name>16 and 15 or 19)
-    style('include','background',active and jade or rust)
+    label('include', preview and (editing and ('Use '..versionText) or ('Selected   /   '..activePrint.label))
+          or editing and ((active and 'Remove ' or 'Add ')..card.name) or (active and 'In the deck' or 'Left out'))
+    style('include','fontSize',(#card.name>16 or preview and #versionText>23) and 15 or 19)
+    style('include','background',(preview or active) and jade or rust)
     put('include','enabled',editing)
     show('large',book.zoom)
     show('shade',book.zoom)
     show('back',book.zoom)
-    if book.zoom then style('large','backgroundImage',card.art) end
+    if book.zoom then style('large','backgroundImage',art) end
     show('root',true)
     while #edits>0 do
         local batch = {}
@@ -515,10 +580,11 @@ end
 
 -- Grey is shared by every spectator. Use an individual, explicitly requested
 -- reader so one spectator cannot change another spectator's page.
-local function spectatorReader(player,setIndex,index,link)
+local function spectatorReader(player,setIndex,index,link,preview)
     local set = config.sets[setIndex]
     local card = set.cards[index]
-    local links = linkedEntries(card)
+    local print = preview or chosen(card)
+    local links = linkedEntries(print)
     local detail = links[link]
     local actions, names = {}, {}
     local function action(label,fn)
@@ -534,15 +600,23 @@ local function spectatorReader(player,setIndex,index,link)
     for i,entry in ipairs(set.cards) do
         action((included(set,entry) and 'In' or 'Out')..'  /  '..entry.name,browse(setIndex,i))
     end
+    if card.versions then
+        local other=nextVersion(card,print)
+        action('Read  /  '..other.label,function() spectatorReader(player,setIndex,index,0,other) end)
+    end
     for i,entry in ipairs(links) do
-        action('Effect  /  '..entry.name,browse(setIndex,index,i))
+        action('Effect  /  '..entry.name,function() spectatorReader(player,setIndex,index,i,print) end)
     end
     if editor(player) then
+        if chosen(card) ~= print then
+            action('Use  /  '..print.label,function() changeSelection(player,set,card,nil,print) end)
+        end
         action((set.enabled and 'Disable ' or 'Enable ')..set.name,function() changeSelection(player,set) end)
         action((included(set,card) and 'Remove ' or 'Add ')..card.name,function() changeSelection(player,set,card) end)
     end
-    local item = detail or card
-    player.showOptionsDialog(set.name..'  /  '..item.name..'\n'..item.text,names,1,
+    local item = detail or print
+    local label = print.label and ('  /  '..print.label..(print~=chosen(card) and ' (preview)' or '')) or ''
+    player.showOptionsDialog(set.name..'  /  '..item.name..label..'\n'..item.text,names,1,
         function(_,i) if actions[i] and player.color=='Grey' then actions[i]() end end)
 end
 
@@ -569,6 +643,7 @@ function albumAction(player,event)
     end
     local set = currentSet(book)
     local card = set.cards[book.index]
+    local print = book.preview and version(card,book.preview) or chosen(card)
     local slot = tonumber(id:match('^face(%d)$') or id:match('^pick(%d)$'))
     if slot then
         local index = firstSlot(book)+slot
@@ -576,7 +651,7 @@ function albumAction(player,event)
         if id:sub(1,4)=='pick' and editor(player) then
             changeSelection(player,set,set.cards[index]) return
         end
-        book.index,book.link = index,0
+        book.index,book.link,book.preview = index,0,nil
     elseif id:match('^tab[123]$') then
         local target = 3*math.floor((book.setIndex-1)/3)+tonumber(id:sub(-1))
         if config.sets[target] then book.setIndex,book.index,book.link=target,1,0 end
@@ -586,17 +661,22 @@ function albumAction(player,event)
     elseif id=='prevPage' or id=='nextPage' then
         local page = (math.floor((book.index-1)/9)+(id=='nextPage' and 1 or -1))%math.ceil(#set.cards/9)
         book.index,book.link = 9*page+1,0
+    elseif id=='version' and card.versions then
+        local nextPrint=nextVersion(card,print)
+        book.preview,book.link=nextPrint~=chosen(card) and nextPrint.id or nil,0
     elseif id=='setSwitch' then
         changeSelection(player,set) return
     elseif id=='restoreSet' then
         changeSelection(player,set,nil,true) return
     elseif id=='include' then
+        if print~=chosen(card) then return changeSelection(player,set,card,nil,print) end
         changeSelection(player,set,card) return
     elseif id=='links' then book.link = book.link>0 and 0 or 1
     elseif id=='nextLink' or id=='prevLink' then
-        local n = #linkedEntries(card)
+        local n = #linkedEntries(print)
         if n>0 then book.link = 1 + (book.link-1+(id=='nextLink' and 1 or -1)) % n end
     elseif id=='zoom' then book.zoom = true end
+    if currentSet(book).cards[book.index]~=card then book.preview=nil end
     render(color)
 end
 
@@ -625,6 +705,23 @@ local function hookReference(setIndex,index)
             if color ~= 'Grey' then openBook(Player[color],setIndex,index) end
         end)
     end
+end
+
+-- Reload only the affected tile, then reattach both of its context actions.
+updateReference = function(card)
+    local tile,link = getObjectFromGUID(card.ref),refs[card.ref]
+    if not tile or not link then return end
+    local print = chosen(card)
+    local mesh = tile.getCustomObject()
+    mesh.image,mesh.image_bottom,mesh.image_secondary=print.art,print.art,print.art
+    tile.setDescription(JSON.decode(print.raw).Description)
+    tile.setCustomObject(mesh)
+    tile.reload()
+    Wait.frames(function()
+        hookReference(link.setIndex,link.index)
+        Global.call('shxBindReference',{name=card.name})
+        paintBoard()
+    end,3)
 end
 
 -- Seat overrides follow the color in TTS. Clear the previous viewer's book

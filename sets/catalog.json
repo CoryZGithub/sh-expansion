@@ -6,9 +6,14 @@
       "enabled": false,
       "cards": [
         {"id": "oracle"},
-        {"id": "pactmaker", "uses": ["artifacts"]},
+        {"id": "pactmaker"},
         {"id": "runoff"},
-        {"id": "blackmailer"},
+        {
+          "id": "blackmailer",
+          "label": "Three rounds",
+          "uses": ["blackmailed"],
+          "versions": [{"id": "blackmailer-one-vote", "label": "One vote"}]
+        },
         {"id": "conspirator"},
         {"id": "smuggler"},
         {"id": "wager", "uses": ["unpopular"]},
@@ -18,7 +23,7 @@
     }
   ],
   "pieces": {
-    "artifacts": {"core": "Artifact", "name": "Artifacts"},
+    "blackmailed": {"effect": "blackmailed"},
     "unpopular": {"core": "Unpopular", "name": "Unpopular"},
     "enchantments": {"core": "Enchantment", "name": "Enchantments"}
   }

@@ -1,0 +1,7 @@
+{
+  "name": "Blackmailer",
+  "description": "[FF4040][Reveal this ability before voting.] [DAA520]Target [FFFFFF]another player who can vote. Privately name [DAA520]upvote [FFFFFF]or [DAA520]downvote.\n[FFFFFF]If they voted against your demand, they must give you an unused ability of their choice as a [3BC05E]free ability.[-]",
+  "face_file": "blackmailer-one-vote-v5-2-3.png",
+  "sheet": 1370,
+  "symbols": ["puppet", "mask"]
+}

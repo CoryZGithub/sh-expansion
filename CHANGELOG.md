@@ -1,18 +1,29 @@
 # SH Expansion changelog
 
+## v5.2.3 · Card art
+
+- Updated all nine Dekko portraits. Rules are unchanged.
+
 ## v5.2.2 · Playtest
 
-- Votes recheck if the last ballot arrives late or a voter dies or is silenced.
-- After a failed vote, the tracker advances once and both placards move to the next eligible President.
-- Returning from a special election now skips a dead successor.
-- A late discard or a covered “Not Used” space no longer stops a policy from resetting the tracker.
-- Hosts and promoted players can type **roundcheck** in chat for a private status report.
-- The Expansion Tool has clearer seat colors. Hotseat practice uses ten seats.
+- Restored SHStats rankings and added **Show all stats**.
+- Solo, Hotseat and test builds skip stat submissions.
+- Fixed stalled votes, tracker resets and presidential succession.
+- Added **roundcheck** for a private election report.
+- Use **notetaker Blue** to move the shared notetaker to Blue.
+- Improved button spacing, colors and selection marks.
+- Hotseat practice now uses ten seats.
 
 ## v5.2.1
 
-- The Blackmailed card now says the current round counts as round one.
+- Blackmailed counts the current round as round one.
 
 ## v5.2
 
-- The album lets the host choose the one-vote or three-round version of Blackmailer.
+- Choose one-vote or three-round Blackmailer in the album.
+
+## v5.1
+
+- Wager’s penalty starts next round.
+- Cooperating Conspirators each draw two and keep one.
+- Benefactor only enchants another player’s ability.

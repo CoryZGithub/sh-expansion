@@ -1,4 +1,4 @@
-"""Exercise the v4 card and helper paths with physical, per-seat TTS fixtures."""
+"""Exercise the card and helper paths with physical, per-seat TTS fixtures."""
 import unittest
 
 from test_abilities import FIXTURE
@@ -137,6 +137,7 @@ class NewCardTests(unittest.TestCase):
                 self.vm.execute(f"""
                     placeBet() enact('Liberal')
                     assert(#dialog.Red.choices==2 and not dialog.White)
+                    assert(dialog.Red.msg=='You won your wager. Pick a free card.')
                     local items=pending().prizes.Red.items
                     local free,normal=items[{k}].guid,items[{3-k}].guid
                     local late=dialog.Red.reply
@@ -202,7 +203,7 @@ class NewCardTests(unittest.TestCase):
 
     def test_blackmailer_settles_before_a_failed_wager_is_returned(self):
         self.vm.execute("""
-            placeBet('Liberal') play(black) answer('White','Red') answer('White','Ja')
+            placeBet('Liberal') play(black) answer('White','Red') answer('White','Upvote')
             vote('JJNNNN') fire(5)
             assert(shxBlackmailDue() and not wager.is_face_down and not runoffPending())
             answer('Red',1) fire(5)
@@ -248,6 +249,37 @@ class NewCardTests(unittest.TestCase):
                     assert(#savedAbilityPlays().receipts==1 and wager.is_face_down)
                 """)
 
+    def test_loss_waits_for_the_next_round_across_save_and_repeated_handoffs(self):
+        self.vm.execute("""
+            placeBet('Fascist') enact('Liberal')
+            assert(copies==0 and not shxUnpopular('Red'))
+            assert(not table.concat(public):find('gained Unpopular'))
+            reload()
+            assert(copies==0 and not shxUnpopular('Red'))
+            shxPresidentMoved('White')
+            assert(not shxUnpopular('Red'))
+            shxNextGovernment()
+            assert(copies==1 and shxUnpopular('Red') and objects.new1)
+            assert(public[#public]=='Red gained Unpopular from Wager.')
+            reload() shxNextGovernment()
+            assert(copies==1 and shxUnpopular('Red'))
+            shxPolicyPlaced('Liberal')
+            assert(shxUnpopular('Red'))
+            shxNextGovernment()
+            assert(not shxUnpopular('Red') and not objects.new1)
+        """)
+
+    def test_two_losing_bettors_activate_once_on_manual_president_change(self):
+        self.vm.execute("""
+            placeBet('Fascist','Red') placeBet('Fascist','Green') enact('Liberal')
+            assert(not shxUnpopular('Red') and not shxUnpopular('Green') and copies==0)
+            shxPresidentMoved('Orange')
+            assert(shxUnpopular('Red') and shxUnpopular('Green') and copies==2)
+            shxPresidentMoved('Orange') shxNextGovernment()
+            assert(copies==2 and not next(savedAbilityPlays().nextUnpopular))
+            assert(savedAbilityPlays().unpopular.Red.guid~=savedAbilityPlays().unpopular.Green.guid)
+        """)
+
     def test_denouncer_original_survives_unpopular_expiry(self):
         for first in (True, False):
             with self.subTest(denouncer=first):
@@ -277,7 +309,9 @@ class NewCardTests(unittest.TestCase):
             changeSeat('Red')
             local options=table.concat(dialog.Red.choices)
             assert(#dialog.Red.choices==2)
+            assert(dialog.Red.msg=='You won your wager. Pick a free card.')
             dialog.Red=nil reload() tool('Reply','Red')
+            assert(dialog.Red.msg=='You won your wager. Pick a free card.')
             assert(table.concat(dialog.Red.choices)==options)
             answer('Red',1)
             assert(countFree('Red')==1 and totalHand('Red')==3 and not pending())
@@ -364,6 +398,68 @@ class NewCardTests(unittest.TestCase):
             tool('Reply','White') assert(#dialog.White.choices==1)
             reload() tool('Reply','White') answer('White',1)
             assert(countFree('White')==1 and objects.ARed.owner=='Brown')
+        """)
+
+    def test_benefactor_excludes_own_hand_after_a_state_change_and_helper_flip(self):
+        self.vm.execute("""
+            local hand={type='Hand',getValue=function() return 'White' end}
+            onObjectLeaveZone(hand,oracle)
+            local alternate=cardObject('altone','Oracle')
+            onObjectStateChange(alternate,oracle.guid)
+            alternate.is_face_down=true
+            Player.Action={FlipOver=42}
+            onPlayerAction(Player.Brown,42,{alternate})
+            alternate.is_face_down=false
+            board[1]=alternate
+            reload() tick()
+            play(benefactor)
+            assert(not scrollChoice('Oracle') and scrollChoice('Wager'))
+            assert(dialog.White.msg:find("Another player's ability"))
+            onObjectEnterContainer(abilityDeck,alternate)
+            assert(not savedAbilityPlays().playedBy.altone)
+        """)
+
+    def test_benefactor_checks_the_actor_not_the_page_two_helper(self):
+        self.vm.execute("""
+            onObjectLeaveZone({tag='Hand',getValue=function() return 'Brown' end},oracle)
+            onObjectLeaveZone({tag='Hand',getValue=function() return 'White' end},wager)
+            tool('Benefactor') answer('White','Brown')
+            assert(not scrollChoice('Oracle') and scrollChoice('Wager'))
+            answer('White',scrollChoice('Wager'))
+            assert(savedAbilityPlays().enchants[wager.guid] and #effects==8)
+        """)
+
+    def test_benefactor_rechecks_player_at_equip_and_remembers_free_draws(self):
+        self.vm.execute("""
+            play(benefactor)
+            local choose=scrollChoice('Oracle')
+            onObjectLeaveZone({tag='Hand',getValue=function() return 'White' end},oracle)
+            answer('White',choose)
+            assert(#effects==9 and not next(savedAbilityPlays().enchants))
+            placeBet('Liberal','Red') enact('Liberal')
+            local id=pending().prizes.Red.items[1].guid
+            answer('Red',1)
+            local free=objects[id]
+            table.insert(board,free)
+            free.is_face_down=false tick()
+            assert(not savedAbilityPlays().free[id])
+            tool('Benefactor') answer('White','Red')
+            assert(not scrollChoice(free.name))
+            play(benefactor)
+            assert(scrollChoice(free.name))
+        """)
+
+    def test_benefactor_respects_manual_flip_and_target_reassignment(self):
+        self.vm.execute("""
+            Player.Action={FlipOver=42}
+            oracle.is_face_down=true
+            onPlayerAction(Player.White,42,{oracle})
+            oracle.is_face_down=false
+            play(benefactor)
+            assert(not scrollChoice('Oracle'))
+            onObjectLeaveZone({tag='Hand',getValue=function() return 'Brown' end},oracle)
+            play(benefactor)
+            assert(scrollChoice('Oracle'))
         """)
 
     def test_benefactor_only_allows_revealed_public_targets(self):

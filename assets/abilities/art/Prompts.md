@@ -1,6 +1,27 @@
 # Illustration briefs
 
-These nine full-bleed illustrations were created with the built-in image generator for this development deck. The local card renderer adds the text, ribbon, border and interaction marks.
+These briefs cover the earlier generated portraits and the Blackmailed effect. See the [current portraits and credits](anime/README.md) for the nine ability cards in v5.2.3.
+
+## Blackmailed lace glove
+
+The built-in image generator edited [the original envelope](blackmailed.png) using [Blackmailer](blackmailer.png) as the glove reference. The [revised illustration](blackmailed-lace.png) is used for the v5.2.1 print.
+
+```text
+Use case: precise-object-edit
+Asset type: full-bleed square anime illustration for the Blackmailed effect card.
+Input 1 (square wax-sealed envelope and hand) is the edit target. Input 2 (portrait of the Blackmailer with photographs) is a costume reference only, specifically the black lace on the hand on the right side of that portrait.
+Edit the glove in input 1 only. Make this unmistakably the very same adult woman's elegant, slender, full-finger black floral lace glove as in input 2. Replace the smooth opaque shiny black leather with fine, sheer, dark black-plum netting over softly visible warm skin and richly embroidered dark flowers, petals and curling leafy vines. The fine mesh and larger dark flower motifs run naturally over the fingers, knuckles and back of the hand into the wrist. Keep it delicate, dark, close-fitting and convincingly translucent, with lace discernible even at small card scale. Keep the graceful tapered fingertips fully covered. Follow the existing candlelight highlights on the lace.
+Preserve precisely the square composition, finger pose and placement, taut red cord wrapped over the gloved index finger, the angles and proportions of the suspended cream envelope, embossed black raven, vivid red wax seal, candle on the left, sleeve, gold trim, desk, background, shading and anime painting style of input 1. The red cords must remain on top of the new glove. Keep the glove clearly visible below the top 10% crop of the image like the original. Do not add a face, portrait, photos, extra fingers, jewelry, objects, symbols, letters, text, borders or card graphics. Return only the edited square illustration.
+```
+
+## Blackmailed
+
+Use case: stylized-concept
+Asset type: a square, full-bleed anime illustration for the upper image well of a tabletop effect card, original art only.
+Primary request: Blackmailed. An elegant black leather-gloved hand from the upper right pulls a taut, bright crimson puppet string wrapped around an ivory envelope, dragging it upward. A large ruby-red wax seal embossed with a black raven in profile sits on the envelope flap at the focal point. The ominous letter over a dark mahogany desk suggests someone's secret is held hostage.
+Style: dramatic Japanese light-novel illustration, crisp hand-inked contours, rich cel-painted shadows and luminous painterly reflections, dark fantasy masquerade atmosphere, striking and instantly clear even at playing-card scale.
+Composition: close-up, dynamic diagonal. The entire cream envelope and its vivid seal should fill most of the central width, seal near image center. String loops around the glove's index finger. Simple receding midnight-purple background, glints of amber candlelight, few drifting sparks, burgundy sleeve with fine gold cuff details. Strong value contrast. Keep the important details in the middle 75% of the square so top and bottom may be cropped.
+No text, writing, lettering, logos, symbols outside the seal, watermark, border, card frame or UI. No face, no extra hands.
 
 ## Wager
 

@@ -8,8 +8,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, PRACTICE_GUID, PROJECT, ROOT, assemble, plain, require,
-                       script_files, top)
+from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, PRACTICE_GUID, PROJECT, ROOT, SCOREBOARD, SHSTATS_API,
+                       assemble, plain, require, script_files, top)
 
 
 def cli(*args, table=None):
@@ -31,8 +31,31 @@ def normalize(source):
     return source.replace("\r\n", "\n").replace("\r", "\n")
 
 
+def check_scoreboard(read, expected):
+    """Inspect the running controls without fetching stats, names, roles or Steam IDs."""
+    query = """
+    local board = getObjectFromGUID('fb5ce2')
+    if not board then return 'missing' end
+    local result = {notes=board.getGMNotes(), api=board.getVar('baseUrl'), ranks=0}
+    for _,b in ipairs(board.getButtons() or {}) do
+        if b.click_function == 'handleChangeViewToLeaderAll' then result.active=true end
+        if b.label:match('^%d+%. ') then result.ranks=result.ranks+1 end
+        if b.label:find('SHStats unavailable',1,true) then result.unavailable=true end
+    end
+    return JSON.encode(result)
+    """
+    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
+    require(value != "missing", "Missing Secret Hitler Scoreboard")
+    info = json.loads(value)
+    require(info.get("active") and info.get("api") == SHSTATS_API,
+            "Sionar’s leaderboard controls are not running")
+    require(info["notes"] == top(expected, SCOREBOARD)["GMNotes"], "Unexpected scoreboard mode")
+    require(not info.get("unavailable"), "SHStats unavailable. Check TTS network access and retry.")
+    print(f"SHStats controls are active with {info['ranks']} ranking rows visible.")
+
+
 def check_artwork(read, expected):
-    guids = [ABILITIES] + [obj["GUID"] for obj in expected["ObjectStates"]
+    guids = [ABILITIES, EFFECTS] + [obj["GUID"] for obj in expected["ObjectStates"]
                            if obj.get("GMNotes") == "Ability reference"]
     query = """
     if started then return 'in_play' end
@@ -81,10 +104,19 @@ def check_gallery(read, expected):
         group["enabled"] = original["enabled"]
         for card in group["cards"]:
             removed = card.pop("out", False)
+            selection = card.pop("selected", None)
+            current = card
+            if selection is not None:
+                current = next((v for v in card.get("versions", []) if v["id"] == selection), None)
+                require(current is not None, f"Unknown version for {card['id']}")
+                if card.get("ref"):
+                    ref = top(expected, card["ref"])
+                    ref["CustomImage"].update(ImageURL=current["art"], ImageSecondaryURL=current["art"])
+                    ref["Description"] = json.loads(current["raw"])["Description"]
             require(type(removed) is bool, "Invalid card selection")
             if enabled and not removed:
-                additions.append(json.loads(card["raw"]))
-                needed.update(card.get("uses", []))
+                additions.append(json.loads(current["raw"]))
+                needed.update(current.get("uses", []))
     require(actual == compiled, "Set definitions or linked effects changed")
     pieces = [json.loads(piece["raw"]) for key, piece in actual["pieces"].items()
               if key in needed and not piece.get("core")]
@@ -134,14 +166,17 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
             require(normalize(live[field]) == normalize(obj.get(source, "")),
                     f"Saved {field} differs from project for {guid}")
     print(f"{len(paths)} active Lua sources and their UI match the linked project.")
+    check_scoreboard(read, expected)
 
     notebook = read("notebook", "list")["pages"]
-    page = next(p for p in notebook if p["title"] == "Expansion")
-    body = read("notebook", "get", "--id", str(page["id"]))["body"]
-    require(body.get("nextOffset") is None, "Expansion notebook was truncated")
-    actual = normalize(body["text"])
-    require(actual == normalize(expected["TabStates"]["11"]["body"]), "Expansion notebook changed")
-    print("Expansion notebook matches the development save.")
+    for title in ("Expansion", "Changelog"):
+        pages = [page for page in notebook if page["title"] == title]
+        require(len(pages) == 1, f"Expected one {title} page in the Notebook")
+        body = read("notebook", "get", "--id", str(pages[0]["id"]))["body"]
+        require(body.get("nextOffset") is None, f"{title} page was truncated")
+        saved = next(page for page in expected["TabStates"].values() if page["title"] == title)
+        require(normalize(body["text"]) == normalize(saved["body"]), f"{title} page changed")
+    print("Expansion and Changelog pages match the development save.")
 
     if gallery:
         check_gallery(read, expected)
@@ -188,7 +223,10 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
     print(f"Lua analysis completed with {counts[1]} errors and {counts[2]} warnings.")
     require(counts[1] == 0, "See .local/diagnostics.json for errors")
     if practice:
-        require(started, "Wait for practice to deal in five-seat Hotseat")
+        seats = read("call", "lua.run", "--args", json.dumps({
+            "script": "return #players == 10 and #getSeatedPlayers() == 10 and #Player.getPlayers() == 10"
+        }))["value"]
+        require(started and seats, "Wait for practice to deal in ten-seat Hotseat")
         controls = read("ui", "list", "--guid", "c09dbd")["controls"]
         require({"Fail vote", "Pass vote", "Nominate", "Red dies", "My draws", "Tool", "Reply", "Deal 3", "Finish hand"} <=
                 {c["text"] for c in controls if c["interactable"]}, "Missing practice controls")

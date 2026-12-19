@@ -19,10 +19,25 @@ ABILITY_ZONE_GUID = 'eea120'
 LIBERALPARTY_CARD_GUID = 'a73564'
 FASCISTPARTY_CARD_GUID = 'e4d489'
 HAND_POS = {White = {29.3, 4.07, -34.43}, Brown = {0, 4.07, -34.43}, Red = {-29.3, 4.07, -34.43}, Orange = {-51.66, 4.07, -11.73}, Yellow = {-51.66, 4.07, 11.73}, Green = {-29.30, 4.07, 34.43}, Teal = {0.00, 4.07, 34.45}, Blue = {29.30, 4.07, 34.43}, Purple = {51.66, 4.07, 11.73}, Pink = {51.66, 4.07, -11.73}, Tan = {20.30, 1.5, -49}, Maroon = {-9, 1.5, -49}}
-PLAYER_BUTTON_POS_10P = {{-1.4,0.2,0.7}, {-1.4,0.2,1.1}, {-2.0,0.2,1.1}, {-2.0,0.2,0.7}, {-2,0.2,0.3}, {-2,0.2,-0.1}, {-2,0.2,-0.5}, {-1.4,0.2,-0.5}, {-1.4,0.2,-0.1}, {-1.4,0.2,0.3}}
-TARGET_BUTTON_POS_10P = {{0.3,0.2,0.7}, {0.3,0.2,1.1}, {-0.3,0.2,1.1}, {-0.3,0.2,0.7}, {-0.3,0.2,0.3}, {-0.3,0.2,-0.1}, {-0.3,0.2,-0.5}, {0.3,0.2,-0.5}, {0.3,0.2,-0.1}, {0.3,0.2,0.3}}
-PLAYER_BUTTON_POS_12P = {{-2.12,0.2,0.6},{-2.26,0.2,0.3},{-2.26,0.2,0},{-2.26,0.2,-0.3},{-2.12,0.2,-0.6},{-1.7,0.2,-0.6},{-1.28,0.2,-0.6},{-1.14,0.2,-0.3},{-1.14,0.2,0},{-1.14,0.2,0.3},{-1.28,0.2,0.6},{-1.7,0.2,0.6}}
-TARGET_BUTTON_POS_12P = {{-0.42,0.2,0.6},{-0.56,0.2,0.3},{-0.56,0.2,0},{-0.56,0.2,-0.3},{-0.42,0.2,-0.6},{0,0.2,-0.6},{0.42,0.2,-0.6},{0.56,0.2,-0.3},{0.56,0.2,0},{0.56,0.2,0.3},{0.42,0.2,0.6},{0,0.2,0.6}}
+-- Both pickers follow COLOR_TABLE order. A 300-wide button spans about 0.63
+-- on the tile, including the black background of an unselected seat.
+local function seatLayouts(center)
+    local function at(x, z) return {center + x, 0.2, z} end
+    local left, right = -0.36, 0.36
+    local standard = {
+        at(right, 0.7), at(right, 1.1), at(left, 1.1), at(left, 0.7), at(left, 0.3),
+        at(left, -0.1), at(left, -0.5), at(right, -0.5), at(right, -0.1), at(right, 0.3)
+    }
+    local extended = {
+        at(-0.48, 0.6), at(-0.56, 0.3), at(-0.56, 0), at(-0.56, -0.3),
+        at(-0.48, -0.6), at(0, -0.6), at(0.48, -0.6), at(0.56, -0.3),
+        at(0.56, 0), at(0.56, 0.3), at(0.48, 0.6), at(0, 0.6)
+    }
+    return standard, extended
+end
+
+PLAYER_BUTTON_POS_10P, PLAYER_BUTTON_POS_12P = seatLayouts(-1.7)
+TARGET_BUTTON_POS_10P, TARGET_BUTTON_POS_12P = seatLayouts(0)
 GIVE_TOOL_BUTTON_POS = {{1,0.2,0.9}, {0,0.2,0.9}, {-1,0.2,0.9}, {-1.7,0.2,0.3}, {-1.7,0.2,-0.3}, {-1,0.2,-0.9}, {0,0.2,-0.9}, {1,0.2,-0.9}, {1.7,0.2,-0.3}, {1.7,0.2,0.3}}
 MAROON_DRAW_POS = {-9, 1.5, -49}
 TAN_DRAW_POS = {20.30, 1.5, -49}
@@ -1220,88 +1235,70 @@ function mainMenu()
     self.clearButtons()
     self.clearInputs()
 
-    self.createButton({click_function='abilityPage',function_owner=self,label='Page 2  >',
-        position={-1.67,0.2,-1.246},width=485,height=105,font_size=78,
-        color={0.96,0.86,0.70},font_color={0.08,0.06,0.05},tooltip='More abilities'})
-
-    local buttonParam = {click_function = 'drawMenu', label = "Policy\nDraw", color = {1,1,1}, function_owner = self,
-        position = {-1.7,0.2,-0.85}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'sdMenu', label = "Detective", color = {1,1,1}, function_owner = self,
-        position = {-1.7,0.2,-0.25}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'spyMenu', label = "Spy", color = {1,1,1}, function_owner = self,
-        position = {-1.7,0.2,0.35}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'inspMenu', label = "Inspect", color = {1,1,1}, function_owner = self,
-        position = {-1.7,0.2,0.95}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'spelunMenu', label = "Spelunker", color = {1,1,1}, function_owner = self,
-        position = {-0.575,0.2,-0.90}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'gambleMenu', label = "Gambler", color = {1,1,1}, function_owner = self,
-        position = {-0.575,0.2,-0.44}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'fisherMenu', label = "Fisherman", color = {1,1,1}, function_owner = self,
-        position = {-0.575,0.2,0.02}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'martyrMenu', label = "Martyr", color = {1,1,1}, function_owner = self,
-        position = {-0.575,0.2,0.48}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'dervishMenu', label = "Dervish", color = {1,1,1}, function_owner = self,
-        position = {-0.575,0.2,0.95}, rotation = {0,0,0}, width = 500, height = 225, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'reshufMenu', label = "Reshuffle", color = {1,1,1}, function_owner = self,
-        position = {0.575,0.2,-0.85}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'abDrawMenu', label = "Ability\nDraw", color = {1,1,1}, function_owner = self,
-        position = {0.575,0.2,-0.25}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'giveEfMenu', label = "Deal\nEffect Cards", color = {1,1,1}, function_owner = self,
-        position = {0.575,0.2,0.35}, rotation = {0,0,0}, width = 500, height = 275, font_size = 80}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'givepMenu', label = "Give\nParty Card", color = {1,1,1}, function_owner = self,
-        position = {0.575,0.2,0.95}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'promStart', function_owner = self, label = '☆', color = {0,0,0,0.8}, font_color = stringColorToRGB('Green'),
-        position = {1.9,0.2,-1.2}, width = 100, height = 100, font_size = 80, tooltip = 'Toggle Promoted Only'}
-    if promOnly == true then
-        buttonParam.label = '★'
+    -- Lay out the grid in button units. Only positions use the tile's local coordinates.
+    local units = 480
+    local width, gap = 516, 24
+    -- Center the header and grid together, clear of the ornamental border.
+    local halfHeight, headerHeight = 610, 80
+    local headerZ = -halfHeight + headerHeight/2
+    local gridTop = -halfHeight + headerHeight + gap
+    local function centerX(column)
+        return (column - 2.5) * (width + gap)
     end
-    self.createButton(buttonParam)
 
-    local buttonParam = {click_function = 'givetMenu', function_owner = self, label = '☆', color = {0,0,0,0.8}, font_color = stringColorToRGB('Red'),
-        position = {2.2,0.2,-1.2}, width = 100, height = 100, font_size = 80, tooltip = 'Give Tool to:'}
-    self.createButton(buttonParam)
+    local function addColumn(column, rows)
+        -- Both row counts share the same outer edges and the same space between buttons.
+        local pitch = (halfHeight - gridTop + gap) / #rows
+        local height = pitch - gap
+        for i, row in ipairs(rows) do
+            local z = gridTop + (i-1)*pitch + height/2
+            self.createButton({
+                click_function = row[1], function_owner = self, label = row[2],
+                position = {centerX(column)/units, 0.2, z/units},
+                width = width, height = height, font_size = row[2]:find('\n') and 90 or 96,
+                color = {0.99,0.97,0.93}, font_color = {0.09,0.07,0.06},
+                hover_color = {1,0.90,0.74}, press_color = {0.86,0.72,0.52}
+            })
+        end
+    end
 
-    local buttonParam = {click_function = 'shufStart', label = "Shuffle\nDeck", color = {1,1,1}, function_owner = self,
-        position = {1.7,0.2,-0.85}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
+    self.createButton({
+        click_function = 'abilityPage', function_owner = self, label = 'Page 2  >',
+        position = {centerX(1)/units, 0.2, headerZ/units},
+        width = width, height = headerHeight, font_size = 66, tooltip = 'More abilities',
+        color = {0.96,0.86,0.70}, font_color = {0.08,0.06,0.05},
+        hover_color = {1,0.92,0.79}, press_color = {0.86,0.72,0.52}
+    })
 
-    local buttonParam = {click_function = 'passedStart', label = "Vote\nPassed", color = {1,1,1}, function_owner = self,
-        position = {1.7,0.2,-0.25}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
+    addColumn(1, {
+        {'drawMenu', 'Policy\nDraw'}, {'sdMenu', 'Detective'},
+        {'spyMenu', 'Spy'}, {'inspMenu', 'Inspect'}
+    })
+    addColumn(2, {
+        {'spelunMenu', 'Spelunker'}, {'gambleMenu', 'Gambler'}, {'fisherMenu', 'Fisherman'},
+        {'martyrMenu', 'Martyr'}, {'dervishMenu', 'Dervish'}
+    })
+    addColumn(3, {
+        {'reshufMenu', 'Reshuffle'}, {'abDrawMenu', 'Ability\nDraw'},
+        {'giveEfMenu', 'Deal\nEffect Cards'}, {'givepMenu', 'Give\nParty Card'}
+    })
 
-    local buttonParam = {click_function = 'lockStart', label = "Toggle Lock\nDecks", color = {1,1,1}, function_owner = self,
-        position = {1.7,0.2,0.35}, rotation = {0,0,0}, width = 500, height = 275, font_size = 80}
-    self.createButton(buttonParam)
+    local starWidth = 100
+    local rightStarX = centerX(4) + (width - starWidth)/2
+    local function addStar(x, action, label, color, tooltip)
+        self.createButton({
+            click_function = action, function_owner = self, label = label, tooltip = tooltip,
+            position = {x/units, 0.2, headerZ/units}, width = starWidth, height = headerHeight,
+            font_size = 80, color = {0,0,0,0.8}, font_color = stringColorToRGB(color)
+        })
+    end
+    addStar(rightStarX - starWidth - gap, 'promStart', promOnly and '★' or '☆', 'Green', 'Toggle Promoted Only')
+    addStar(rightStarX, 'givetMenu', '☆', 'Red', 'Give Tool to:')
 
-    local buttonParam = {click_function = 'randMenu', label = 'Random\nColor', color = {1,1,1}, function_owner = self,
-        position = {1.7,0.2,0.95}, rotation = {0,0,0}, width = 500, height = 275, font_size = 100}
-    self.createButton(buttonParam)
+    addColumn(4, {
+        {'shufStart', 'Shuffle\nDeck'}, {'passedStart', 'Vote\nPassed'},
+        {'lockStart', 'Toggle Lock\nDecks'}, {'randMenu', 'Random\nColor'}
+    })
 end
 
 -- Page 2 only opens on demand. Use the same access switch as page 1.
@@ -1312,20 +1309,21 @@ function abilityPage()
     local function add(label,action,x,z,w,h,size,tint,tip)
         self.createButton({label=label,click_function=action,function_owner=self,
             position={x,0.2,z},width=w,height=h,font_size=size,color=tint or {1,1,1},
-            tooltip=action=='toolRunoff' and 'Right-click for eligible Nein voters' or tip or '',
+            tooltip=action=='toolRunoff' and 'Right-click for eligible players who downvoted' or tip or '',
             font_color={0.06,0.05,0.05}})
     end
     if getObjectFromGUID('a0ae66') then
         local tan,ivory,mint = {0.96,0.86,0.70},{0.95,0.90,0.84},{0.67,0.92,0.82}
-        add('< Page 1','returnFunc',-1.67,-1.14,490,155,86,tan)
-        add('Reply','toolReply',-0.56,-1.14,490,155,89,mint,'Reopen your choice. Caster right-clicks to cancel or confirm payment by hand.')
-        add('My draws','toolDraws',0.56,-1.14,490,155,83,tan)
-        add('Vote history','toolHistory',1.67,-1.14,490,155,77,tan)
+        add('< Page 1','returnFunc',-1.79,-1.14,390,166,75,tan)
+        add('Reply','toolReply',-0.90,-1.14,390,166,85,mint,'Reopen your choice. Caster right-clicks to cancel or confirm payment by hand.')
+        add('My draws','toolDraws',0,-1.14,390,166,73,tan)
+        add('Vote history','toolHistory',0.90,-1.14,390,166,64,tan)
+        add('Reveal\nBlackmails','toolRevealBlackmails',1.79,-1.14,390,166,69,tan,'Host or promoted only. Choose one completed vote to reveal.')
         if getObjectFromGUID('a0ae69') then
             add('Wager','toolWager',-1.49,-0.65,685,242,112,nil,'Before voting. Right-click to return bets if no policy was enacted.')
             add('Scavenger','toolScavenge',0,-0.65,685,242,112)
             add('Benefactor','toolBenefit',1.49,-0.65,685,242,112)
-            add('Blackmailer','toolBlackmail',-1.49,-0.09,685,242,108)
+            add('Blackmailer','toolBlackmail',-1.49,-0.09,685,242,108,nil,'Right-click to end an active Blackmail')
             add('Conspirator','toolConspire',0,-0.09,685,242,108)
             add('Smuggler','toolSmuggle',1.49,-0.09,685,242,112)
             add('Oracle','toolOracle',-1.49,0.47,685,242,112)
@@ -1371,7 +1369,18 @@ end
 function toolOracle(_,color) abilityAction(color,'Oracle') end
 function toolPact(_,color) abilityAction(color,'Pactmaker') end
 function toolRunoff(_,color,alt) abilityAction(color,alt and 'Nein' or 'Runoff') end
-function toolBlackmail(_,color) abilityAction(color,'Blackmailer') end
+function toolBlackmail(_,color,alt)
+    if alt then return Global.call('shxToolAbility',{name='End Blackmail',helper=color}) end
+    abilityAction(color,'Blackmailer')
+end
+function toolRevealBlackmails(_,color)
+    local user=Player[color]
+    if not user or not (user.host or user.admin) then
+        if user then user.broadcast('Host or promoted players only.') end
+        return
+    end
+    Global.call('shxToolAbility',{name='Reveal Blackmails',helper=color})
+end
 function toolConspire(_,color) abilityAction(color,'Conspirator') end
 function toolSmuggle(_,color) abilityAction(color,'Smuggler') end
 function toolWager(_,color,alt) abilityAction(color,alt and 'No policy' or 'Wager') end
@@ -1384,6 +1393,9 @@ function toolRecycle(_,color) abilityAction(color,'Recycle') end
 function toolPlace(_,color) abilityAction(color,'Place') end
 function toolDraws(_,color) abilityAction(color,'Draws') end
 function toolHistory(_,color) abilityAction(color,'History') end
+
+-- Keep the same narrow gap under both Draw counters.
+local drawButtonOffset = 0.28
 
 function abDrawMenu()
     self.clearButtons()
@@ -1399,11 +1411,11 @@ function abDrawMenu()
     self.createInput(inputParam)
 
     local buttonParam = {click_function = 'decAbDraw', label = "-", color = stringColorToRGB('White'), function_owner = self,
-        position = {-0.25,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
+        position = {-drawButtonOffset,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
     self.createButton(buttonParam)
 
     local buttonParam = {click_function = 'incAbDraw', label = "+", color = stringColorToRGB('White'), function_owner = self,
-        position = {0.25,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
+        position = {drawButtonOffset,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
     self.createButton(buttonParam)
 
     createLabelButton()
@@ -1426,11 +1438,11 @@ function drawMenu()
     self.createInput(inputParam)
 
     local buttonParam = {click_function = 'decDraw', label = "-", color = stringColorToRGB('White'), function_owner = self,
-        position = {-0.25,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
+        position = {-drawButtonOffset,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
     self.createButton(buttonParam)
 
     local buttonParam = {click_function = 'incDraw', label = "+", color = stringColorToRGB('White'), function_owner = self,
-        position = {0.25,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
+        position = {drawButtonOffset,0.2,0}, rotation = {0,0,0}, width = 250, height = 100, font_size = 150}
     self.createButton(buttonParam)
 
     createLabelButton()
@@ -1481,71 +1493,75 @@ function inspMenu()
     createReturnButton()
 end
 
-function spelunMenu()
+-- Line up the middle column with Start and Cancel, including the gap between rows.
+local actionButtonOffset = 0.335
+-- Set all three fills explicitly so TTS never shifts a policy to a different hue.
+local neutralChoice = {
+    active = {fill = {0.96,0.86,0.70}, hover = {1,0.92,0.79}, press = {0.86,0.72,0.52}, ink = {0.08,0.06,0.05}},
+    idle = {fill = {0.18,0.17,0.16}, hover = {0.31,0.28,0.24}, press = {0.12,0.11,0.10}}
+}
+local policyChoices = {
+    Fascist = {
+        active = {fill = {0.76,0.13,0.15}, hover = {0.83,0.15,0.17}, press = {0.64,0.09,0.11}},
+        idle = {fill = {0.34,0.12,0.14}, hover = {0.53,0.13,0.14}, press = {0.43,0.08,0.10}}
+    },
+    Liberal = {
+        active = {fill = {0.10,0.36,0.72}, hover = {0.10,0.41,0.79}, press = {0.07,0.29,0.61}},
+        idle = {fill = {0.10,0.20,0.35}, hover = {0.10,0.29,0.58}, press = {0.07,0.22,0.46}}
+    }
+}
+
+local function withChoiceColors(button, style)
+    button.color, button.hover_color, button.press_color = style.fill, style.hover, style.press
+    button.font_color = style.ink or {1,1,1}
+    return button
+end
+
+local function createChoice(index, label, z, width, height, size)
+    local selected = option == index
+    local style = policyChoices[label] or neutralChoice
+    self.createButton(withChoiceColors({
+        click_function = 'opt' .. index, function_owner = self, label = label,
+        position = {0,0.2,z}, width = width, height = height, font_size = size
+    }, selected and style.active or style.idle))
+    if selected then
+        -- A text-only mark in the gap keeps the button label centered in both states.
+        self.createButton({
+            click_function = 'nulFunc', function_owner = self, label = '✓',
+            position = {-0.82,0.2,z}, width = 0, height = 0, font_size = 80,
+            font_color = neutralChoice.active.fill
+        })
+    end
+end
+
+local function createChoiceMenu(mode, heading, first, second, size)
     self.clearButtons()
-    state = 5
+    state = mode
 
-    local buttonParam = {click_function = 'opt0', label = "Top Card", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 150
-    else
-        buttonParam.font_size = 50
-    end
-    self.createButton(buttonParam)
+    self.createButton({
+        click_function = 'nulFunc', function_owner = self, label = heading,
+        position = {0,0.2,-1}, width = 0, height = 0, font_size = 130, font_color = {1,1,1}
+    })
+    createChoice(0, first, -actionButtonOffset, 620, 300, size)
+    createChoice(1, second, actionButtonOffset, 620, 300, size)
 
-    local buttonParam = {click_function = 'opt1', label = "Second Card", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 50
-    else
-        buttonParam.font_size = 150
-    end
-    self.createButton(buttonParam)
-
-    createLabelButton()
+    createLabelButton(130)
     createPlayerButtons()
     createStartButton()
     createReturnButton()
 end
 
+function spelunMenu()
+    createChoiceMenu(5, 'Discard', 'Top Card', 'Second Card', 88)
+end
+
+-- The two abilities resolve option 0 differently. Keep their original order.
 function gambleMenu()
-    self.clearButtons()
-    state = 6
-
-    local buttonParam = {click_function = 'opt0', label = "Fascist", color = {1,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 150
-    else
-        buttonParam.font_size = 50
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt1', label = "Liberal", color = {0,0,1,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 50
-    else
-        buttonParam.font_size = 150
-    end
-    self.createButton(buttonParam)
-
-    createPlayerButtons()
-    createLabelButton()
-    createStartButton()
-    createReturnButton()
+    createChoiceMenu(6, 'Guess', 'Fascist', 'Liberal', 112)
 end
 
 function martyrMenu()
-    self.clearButtons()
-    state = 7
-
-    createLibFasButtons()
-    createLabelButton()
-    createPlayerButtons()
-    createStartButton()
-    createReturnButton()
+    createChoiceMenu(7, 'Policy', 'Liberal', 'Fascist', 112)
 end
 
 function dervishMenu()
@@ -1570,55 +1586,19 @@ function givepMenu()
     createReturnButton()
 end
 
+local effectChoices = {'Poisoner', 'Detective', 'Artifacts', 'Enchantments', 'Desperado', 'Potions'}
+
 function giveEfMenu()
     self.clearButtons()
     self.clearInputs()
     state = 9
 
-    local buttonParam = {click_function = 'opt0', label = "Poisoner", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.9}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 0 then
-        buttonParam.font_color = stringColorToRGB('Red')
+    for i, name in ipairs(effectChoices) do
+        createChoice(i-1, name, -0.9 + (i-1)*0.32, 700, 132, 80)
     end
-    self.createButton(buttonParam)
 
-    local buttonParam = {click_function = 'opt1', label = "Detective", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.58}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 1 then
-        buttonParam.font_color = stringColorToRGB('Red')
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt2', label = "Artifacts", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.26}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 2 then
-        buttonParam.font_color = stringColorToRGB('Red')
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt3', label = "Enchantments", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.06}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 3 then
-        buttonParam.font_color = stringColorToRGB('Red')
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt4', label = "Desperado", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.38}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 4 then
-        buttonParam.font_color = stringColorToRGB('Red')
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt5', label = "Potions", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.7}, rotation = {0,0,0}, width = 800, height = 160, font_size = 80}
-    if option == 5 then
-        buttonParam.font_color = stringColorToRGB('Red')
-    end
-    self.createButton(buttonParam)
-
-    local inputParam = {input_function = 'efInputFunc', function_owner = self, color = stringColorToRGB('White'), function_owner = self, font_color = stringColorToRGB('Black'), function_owner = self,
-        position = {0,0.2,1.1}, rotation = {0,0,0}, width = 800, height = 103, font_size = 80, alignment = 3, validation = 1, tab = 1, label = 'Enter effect name', value = efName}
+    local inputParam = {input_function = 'efInputFunc', function_owner = self, color = stringColorToRGB('White'), font_color = stringColorToRGB('Black'),
+        position = {0,0.2,1.1}, rotation = {0,0,0}, width = 700, height = 103, font_size = 72, alignment = 3, validation = 1, tab = 1, label = 'Enter effect name', value = efName}
     self.createInput(inputParam)
 
     createLabelButton()
@@ -1651,6 +1631,11 @@ function efInputFunc(obj, color, input, stillEditing)
                 end
             end
         end
+        -- The chosen preset is followed by its mark. Keep the input intact on blur.
+        if state == 9 and effectChoices[option+1] then
+            self.editButton(withChoiceColors({index = option}, neutralChoice.idle))
+            self.removeButton(option+1)
+        end
         option = 6
         return 1
     end
@@ -1665,13 +1650,28 @@ function reshufMenu()
     createReturnButton()
 end
 
+-- Dark seat colors need lighter names on black and white text when selected.
+local darkSeatLabels = {
+    Brown = {0.81, 0.54, 0.33}, Red = {1, 0.27, 0.25},
+    Purple = {0.73, 0.38, 1}, Maroon = {0.87, 0.38, 0.45}
+}
+
+local function seatColors(name, selected)
+    local tint = RGB(name)
+    if selected then
+        return tint, darkSeatLabels[name] and {1,1,1} or {0,0,0}
+    end
+    return {0,0,0,1}, darkSeatLabels[name] or tint
+end
+
 function givetMenu()
     self.clearButtons()
     state = 11
 
     for i = 1,10 do
-        local buttonParam = {click_function = 'giveTool' .. i, label = COLOR_TABLE[i], color = RGB(COLOR_TABLE[i]), function_owner = self,
-            position = GIVE_TOOL_BUTTON_POS[i], rotation = {0,0,0}, width = 500, height = 300, font_size = 100}
+        local background, text = seatColors(COLOR_TABLE[i], true)
+        local buttonParam = {click_function = 'giveTool' .. i, label = COLOR_TABLE[i], color = background, font_color = text, function_owner = self,
+            position = GIVE_TOOL_BUTTON_POS[i], rotation = {0,0,0}, width = 450, height = 250, font_size = 100}
         self.createButton(buttonParam)
     end
 
@@ -1699,13 +1699,13 @@ function randMenu()
     createStartButton()
     createReturnButton()
 
-    local buttonParam = {click_function = 'randSelAll', label = "Select All", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.3}, rotation = {0,0,0}, width = 500, height = 300, font_size = 100}
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'randDeselAll', label = "Deselect All", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.3}, rotation = {0,0,0}, width = 500, height = 300, font_size = 100}
-    self.createButton(buttonParam)
+    for i, action in ipairs({'randSelAll', 'randDeselAll'}) do
+        self.createButton(withChoiceColors({
+            click_function = action, function_owner = self, label = i == 1 and 'Select All' or 'Deselect All',
+            position = {0,0.2,i == 1 and -actionButtonOffset or actionButtonOffset},
+            width = 620, height = 300, font_size = 96
+        }, neutralChoice.idle))
+    end
 end
 
 function randSelAll(clickedButton, playerColor)
@@ -1729,7 +1729,7 @@ end
 
 function createStartButton()
     local buttonParam = {label = "Start", color = {1,1,1}, font_color = stringColorToRGB('Black'), function_owner = self,
-        position = {1.7,0.2,-0.3}, rotation = {0,0,0}, width = 500, height = 300, font_size = 150}
+        position = {1.7,0.2,-actionButtonOffset}, rotation = {0,0,0}, width = 500, height = 300, font_size = 150}
     if     state == 1 then          buttonParam.click_function = 'drawStart'
     elseif state == 2 then          buttonParam.click_function = 'sdStart'
     elseif state == 3 then          buttonParam.click_function = 'spyStart'
@@ -1750,155 +1750,57 @@ end
 
 function createReturnButton()
     local buttonParam = {click_function = 'returnFunc', label = "Cancel", color = {1,1,1}, font_color = stringColorToRGB('Black'), function_owner = self,
-        position = {1.7,0.2,0.3}, rotation = {0,0,0}, width = 500, height = 300, font_size = 150}
+        position = {1.7,0.2,actionButtonOffset}, rotation = {0,0,0}, width = 500, height = 300, font_size = 150}
     self.createButton(buttonParam)
 end
 
-function createPlayerButtons()
-    local options = Global.getTable('options')
-    local iLimit, posTable
-    local buttonParam = {}
-    if options.zoneType == 6 then
-        iLimit = 12
-        posTable = PLAYER_BUTTON_POS_12P
-        buttonParam.width = 200
-    else
-        iLimit = 10
-        posTable = PLAYER_BUTTON_POS_10P
-        buttonParam.width = 300
-    end
-
-    for i = 1,iLimit do
-        buttonParam.click_function = 'setPlayer' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = posTable[i]
-        buttonParam.font_color = RGB(COLOR_TABLE[i])
-        buttonParam.font_size = 50
-
-        if player == COLOR_TABLE[i] then
-            buttonParam.color = RGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
+local function createSeatButtons(action, tenSeats, twelveSeats, isSelected)
+    local extended = Global.getTable('options').zoneType == 6
+    local positions = extended and twelveSeats or tenSeats
+    for i, position in ipairs(positions) do
+        local name = COLOR_TABLE[i]
+        local background, text = seatColors(name, isSelected(i))
+        self.createButton({
+            click_function = action .. i, function_owner = self, label = name,
+            position = position, width = extended and 200 or 300, height = 100,
+            font_size = 50, color = background, font_color = text
+        })
     end
 end
 
+local function isTargetSelected(i)
+    return targSelected[i] == 1
+end
+
+function createPlayerButtons()
+    createSeatButtons('setPlayer', PLAYER_BUTTON_POS_10P, PLAYER_BUTTON_POS_12P, function(i)
+        return player == COLOR_TABLE[i]
+    end)
+end
 
 function createTargetButtons()
-    local options = Global.getTable('options')
-    local iLimit, posTable
-    local buttonParam = {}
-
     if state ~= 8 then
-        buttonParam = {click_function = 'nulFunc', label = "Inspected", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-            position = {0,0.2,-1}, rotation = {0,0,0}, width = 0, height = 0, font_size = 150}
-        self.createButton(buttonParam)
+        self.createButton({click_function = 'nulFunc', label = "Inspected", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
+            position = {0,0.2,-1}, rotation = {0,0,0}, width = 0, height = 0, font_size = 150})
     end
-
-    if options.zoneType == 6 then
-        iLimit = 12
-        posTable = TARGET_BUTTON_POS_12P
-        buttonParam.width = 200
-    else
-        iLimit = 10
-        posTable = TARGET_BUTTON_POS_10P
-        buttonParam.width = 300
-    end
-
-    for i = 1,iLimit do
-        buttonParam.click_function = 'setTargets' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = posTable[i]
-        buttonParam.font_color = RGB(COLOR_TABLE[i])
-        buttonParam.font_size = 50
-        buttonParam.height = 50
-
-        if targSelected[i] == 1 then
-            buttonParam.color = RGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
-    end
+    createSeatButtons('setTargets', TARGET_BUTTON_POS_10P, TARGET_BUTTON_POS_12P, isTargetSelected)
 end
 
 function createSingleTargetButtons()
-    local options = Global.getTable('options')
-    local iLimit, posTable
-    local buttonParam = {}
-
     if state == 15 then
-        buttonParam = {click_function = 'nulFunc', label = "Target", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-            position = {0,0.2,-1}, rotation = {0,0,0}, width = 0, height = 0, font_size = 150}
-        self.createButton(buttonParam)
+        self.createButton({click_function = 'nulFunc', label = "Target", color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
+            position = {0,0.2,-1}, rotation = {0,0,0}, width = 0, height = 0, font_size = 150})
     end
-
-    if options.zoneType == 6 then
-        iLimit = 12
-        posTable = TARGET_BUTTON_POS_12P
-        buttonParam.width = 200
-    else
-        iLimit = 10
-        posTable = TARGET_BUTTON_POS_10P
-        buttonParam.width = 300
-    end
-
-    for i = 1,iLimit do
-        buttonParam.click_function = 'setSingleTarget' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = posTable[i]
-        buttonParam.font_color = RGB(COLOR_TABLE[i])
-        buttonParam.font_size = 50
-        buttonParam.height = 50
-
-        if targSelected[i] == 1 then
-            buttonParam.color = RGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
-    end
+    createSeatButtons('setSingleTarget', TARGET_BUTTON_POS_10P, TARGET_BUTTON_POS_12P, isTargetSelected)
 end
 
 function createRandTargetButtons()
-    local options = Global.getTable('options')
-    local iLimit, posTable
-    local buttonParam = {}
-
-    if options.zoneType == 6 then
-        iLimit = 12
-        posTable = PLAYER_BUTTON_POS_12P
-        buttonParam.width = 200
-    else
-        iLimit = 10
-        posTable = PLAYER_BUTTON_POS_10P
-        buttonParam.width = 300
-    end
-
-    for i = 1,iLimit do
-        buttonParam.click_function = 'setTargets' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = posTable[i]
-        buttonParam.font_color = RGB(COLOR_TABLE[i])
-        buttonParam.font_size = 50
-
-        if targSelected[i] == 1 then
-            buttonParam.color = RGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
-    end
+    createSeatButtons('setTargets', PLAYER_BUTTON_POS_10P, PLAYER_BUTTON_POS_12P, isTargetSelected)
 end
 
-function createLabelButton()
+function createLabelButton(size)
     local buttonParam = {click_function = 'nulFunc', color = {0,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-            position = {-1.7,0.2,-1}, rotation = {0,0,0}, width = 1, height = 1, font_size = 150}
+            position = {-1.7,0.2,-1}, rotation = {0,0,0}, width = 1, height = 1, font_size = size or 150}
     if      state == 1 then         buttonParam.label = "Player"
     elseif  state == 2 then         buttonParam.label = "Detective"
     elseif  state == 3 then         buttonParam.label = "Spy"
@@ -1913,26 +1815,6 @@ function createLabelButton()
     elseif  state == 13 then        buttonParam.label = "Random\nColor"
     elseif  state == 14 then        buttonParam.label = "Player"
     elseif  state == 15 then        buttonParam.label = "Dervish"
-    end
-    self.createButton(buttonParam)
-end
-
-function createLibFasButtons()
-    local buttonParam = {click_function = 'opt0', label = "Liberal", color = {0,0,1,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,-0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 150
-    else
-        buttonParam.font_size = 50
-    end
-    self.createButton(buttonParam)
-
-    local buttonParam = {click_function = 'opt1', label = "Fascist", color = {1,0,0,1}, font_color = stringColorToRGB('White'), function_owner = self,
-        position = {0,0.2,0.3}, rotation = {0,0,0}, width = 500, height = 300}
-    if option == 0 then
-        buttonParam.font_size = 50
-    else
-        buttonParam.font_size = 150
     end
     self.createButton(buttonParam)
 end

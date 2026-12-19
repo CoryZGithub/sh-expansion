@@ -6,8 +6,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from expansion import (ABILITIES, CORE, EFFECTS, FACES, MULTIPLAYER_OUTPUT, OUTPUT,
-                       SCOREBOARD, add_ability, assemble, copy_scripts, hosted_card,
+from expansion import (ABILITIES, CORE, EFFECTS, FACES, MULTIPLAYER_OUTPUT, OUTPUT, VERSION,
+                       PUBLIC_STATS_ONLY, ROOT, SCOREBOARD, add_ability, assemble, copy_scripts, hosted_card,
                        load_source, plain, round_export, script_files, top, verify, walk)
 
 
@@ -111,7 +111,13 @@ class ExpansionTests(unittest.TestCase):
         deck = top(built, ABILITIES)
         self.assertEqual(69, len(deck["DeckIDs"]))
         self.assertEqual(original["DeckIDs"], deck["DeckIDs"][:60])
-        self.assertEqual(top(self.original, EFFECTS), top(built, EFFECTS))
+        effects = copy.deepcopy(top(built, EFFECTS))
+        self.assertEqual("68", top(built, "4738c3")["Nickname"])
+        new = effects["ContainedObjects"].pop()
+        self.assertEqual("Blackmailed", new["Nickname"])
+        self.assertEqual(137100, effects["DeckIDs"].pop())
+        self.assertEqual(new["CustomDeck"]["1371"], effects["CustomDeck"].pop("1371"))
+        self.assertEqual(top(self.original, EFFECTS), effects)
         self.assertEqual("69", top(built, "b525aa")["Nickname"])
         for original_card, installed in zip(original["ContainedObjects"], deck["ContainedObjects"]):
             old = copy.deepcopy(original_card)
@@ -140,7 +146,7 @@ class ExpansionTests(unittest.TestCase):
             self.assertEqual("Custom_Tile", ref["Name"])
             self.assertNotIn("States", ref)
             self.assertNotIn("CardID", ref)
-            face = "blackmailer-v3-1.png" if name == "Blackmailer" else f"{name.lower()}.png"
+            face = json.loads((ROOT / "additions" / f"{name.lower()}.json").read_bytes())["face_file"]
             self.assertEqual(ref["CustomImage"]["ImageURL"], (FACES / face).as_uri())
             self.assertEqual(ref["CustomImage"]["ImageURL"], deck["CustomDeck"][str(n+1300)]["FaceURL"])
             positions.add((ref["Transform"]["posX"],ref["Transform"]["posZ"]))
@@ -153,23 +159,27 @@ class ExpansionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 add_ability(self.table, spec | {"face_file": filename})
 
-    def test_multiplayer_v4_uses_all_nine_steam_faces(self):
+    def test_multiplayer_uses_all_nine_current_steam_faces(self):
         local = assemble()
+        self.assertEqual(top(local, SCOREBOARD)["GMNotes"], PUBLIC_STATS_ONLY)
+        top(local, SCOREBOARD)["GMNotes"] = ""
         self.assertNotEqual(OUTPUT, MULTIPLAYER_OUTPUT)
         self.assertNotEqual("TS_Save_1055667.json", MULTIPLAYER_OUTPUT.name)
         expected = json.dumps(local)
         links = json.loads((FACES / "steam.json").read_bytes())
-        self.assertEqual({"oracle.png", "pactmaker.png", "runoff.png",
-                          "blackmailer-v3-1.png", "conspirator.png", "smuggler.png",
-                          "wager.png", "scavenger.png", "benefactor.png"}, set(links))
+        prints = {f"{name}-v5-2-3.png" for name in (
+            "oracle", "pactmaker", "runoff", "blackmailer", "blackmailer-one-vote",
+            "conspirator", "smuggler", "wager", "scavenger", "benefactor")}
+        self.assertEqual(prints | {"blackmailed-lace-v5-2-1.png"}, set(links))
         self.assertEqual(len({entry["url"] for entry in links.values()}), len(links))
         for filename, entry in links.items():
             uri = (FACES / filename).as_uri()
-            self.assertEqual(expected.count(uri), 5)
+            copies = {"blackmailed-lace-v5-2-1.png": 2, "blackmailer-one-vote-v5-2-3.png": 0}
+            self.assertEqual(expected.count(uri), copies.get(filename, 5))
             self.assertEqual(hosted_card({"face_file": filename}, links)["face_url"], entry["url"])
             expected = expected.replace(uri, entry["url"])
         shared = assemble(multiplayer=True)
-        self.assertEqual("SH Expansion - Multiplayer v4", shared["SaveName"])
+        self.assertEqual(f"SH Expansion - Multiplayer {VERSION}", shared["SaveName"])
         self.assertNotIn("file://", json.dumps(shared).lower())
         self.assertEqual(json.loads(expected) | {"SaveName": shared["SaveName"]}, shared)
 
@@ -212,28 +222,41 @@ class ExpansionTests(unittest.TestCase):
                 add_ability(self.table, specimen() | {"play_guid": guid})
 
     def test_hosted_art_never_silently_falls_back(self):
-        spec = {"face_file": "oracle.png"}
+        filename = json.loads((ROOT / "additions" / "oracle.json").read_bytes())["face_file"]
+        spec = {"face_file": filename}
         manifest = json.loads((FACES / "steam.json").read_bytes())
         for edit in ({"sha256": "0" * 64}, {"url": "file:///oracle.png"}, {"url": ""}):
             with self.subTest(edit=edit), self.assertRaises(ValueError):
-                hosted_card(spec, {"oracle.png": manifest["oracle.png"] | edit})
+                hosted_card(spec, {filename: manifest[filename] | edit})
         with self.assertRaisesRegex(ValueError, "Missing Steam Cloud"):
             hosted_card(spec, {})
-        self.assertEqual({"face_file": "oracle.png"}, spec)
+        self.assertEqual({"face_file": filename}, spec)
 
-    def test_scoreboard_stays_offline(self):
+    def test_scoreboard_keeps_workshop_service_without_saved_players(self):
         board = top(self.table, SCOREBOARD)
+        original = top(self.original, SCOREBOARD)
+        self.assertTrue(original["LuaScriptState"])
         self.assertEqual("", board["LuaScriptState"])
-        self.assertIn("local DEVELOPMENT_MODE = true", board["LuaScript"])
-        function = ""
-        guarded = False
-        for line in board["LuaScript"].splitlines():
-            if line.startswith("function "):
-                function, guarded = line, False
-            if "if DEVELOPMENT_MODE then return" in line:
-                guarded = True
-            if "WebRequest." in line:
-                self.assertTrue(guarded, function)
+        for line in original["LuaScript"].splitlines():
+            if line.startswith(("baseUrl =", "githubUrl =", "VERSION =")):
+                self.assertIn(line, board["LuaScript"].splitlines())
+        board["LuaScriptState"] = original["LuaScriptState"]
+        with self.assertRaisesRegex(ValueError, "saved scoreboard session"):
+            verify(self.table)
+        board["LuaScriptState"] = ""
+        board["LuaScript"] = board["LuaScript"].replace("shstats.herokuapp.com", "example.invalid")
+        with self.assertRaisesRegex(ValueError, "SHStats"):
+            verify(self.table)
+
+    def test_scoreboard_uses_the_same_script_on_every_build(self):
+        source = script_files()[1][SCOREBOARD].read_text(encoding="utf-8")
+        for mode in ("development", "practice", "multiplayer", "gallery", "host"):
+            with self.subTest(mode=mode):
+                table = assemble() if mode == "development" else assemble(**{mode: True})
+                board = top(table, SCOREBOARD)
+                self.assertEqual(board["LuaScript"], source)
+                self.assertEqual(board["LuaScriptState"], "")
+                self.assertEqual(board["GMNotes"], PUBLIC_STATS_ONLY if mode in ("development", "practice") else "")
 
 
 if __name__ == "__main__":

@@ -33,6 +33,10 @@ Rebuild and check after editing. Load the fresh JSON to test deck changes. For l
 
 1. Add a short player-facing bullet to [the changelog](CHANGELOG.md) if behavior changed.
 2. Commit your source changes and push the branch to your fork. Leave generated saves, local snapshots and session data out of Git.
-3. [Open a pull request](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/create-a-pull-request-from-a-fork) into **CoryZGithub/sh-expansion → master**. Include what changed and how you tested it.
+3. [Open a pull request](https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request-from-a-fork) into **CoryZGithub/sh-expansion → master**. Include what changed and how you tested it.
 
 The maintainer reviews and merges the request. Sync your fork before starting the next change.
+
+## Update a local table
+
+On your local `master` branch, pull the merged changes. Run the two build commands again, copy the new save into a free slot and load it in Tabletop Simulator. A GitHub merge leaves previously installed saves untouched.

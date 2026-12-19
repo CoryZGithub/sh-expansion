@@ -5,9 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, GALLERY_OUTPUT, ROOT, assemble,
-                       plain, script_files, top, verify)
-from gallery import GALLERY_Z, SETS, compile_catalog, packed
+from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, GALLERY_OUTPUT, ROOT, VERSION, assemble,
+                       load_source, plain, script_files, top, verify)
+from gallery import GALLERY_Z, SETS, compile_catalog, packed, trim_deck
 from test_runoff import LuaRuntime
 
 
@@ -17,6 +17,7 @@ def additions():
 
 def fixture(table, count=11, enabled=False):
     """Two test albums share one optional artifact. No fixtures go into the build."""
+    trim_deck(table, EFFECTS, {"a0af64"})
     cfg = json.loads((SETS / "catalog.json").read_bytes())
     cfg["pieces"]["test"] = dict(name="Fixture", kind="Artifact", guid="c8cc00",
                                  sheet=9091, description="A test.", face_url="https://assets.invalid/p.png")
@@ -37,6 +38,17 @@ def fixture(table, count=11, enabled=False):
 
 
 class GalleryBuild(unittest.TestCase):
+    def test_public_changelog_preserves_the_original_notebook(self):
+        original = load_source()["TabStates"]
+        pages = assemble(gallery=True)["TabStates"]
+        self.assertEqual({key: pages[key] for key in original}, original)
+        self.assertEqual(len(pages), len(original) + 1)
+        change, = [page for page in pages.values() if page["title"] == "Changelog"]
+        self.assertEqual(change["color"], "Grey")
+        self.assertTrue(change["body"].startswith(f"[b]{VERSION}"))
+        self.assertIn("[b]roundcheck[/b]", change["body"])
+        self.assertNotIn("**", change["body"])
+
     def test_empty_setup_without_a_turn_or_deal(self):
         table = assemble(gallery=True)
         state = json.loads(table["LuaScriptState"])
@@ -47,10 +59,22 @@ class GalleryBuild(unittest.TestCase):
         self.assertEqual(table["Turns"]["TurnColor"], "")
         self.assertFalse(top(table, "a0ae63")["LuaScript"])
 
+    def test_host_copy_is_standalone_and_undealt(self):
+        table = assemble(gallery=True)
+        self.assertTrue(table.pop("ProjectURL"))
+        host = assemble(host=True)
+        self.assertEqual(host, table)
+        self.assertNotIn("file://", json.dumps(host).lower())
+        self.assertIn("roundcheck", host["LuaScript"])
+        self.assertEqual("", top(host, "fb5ce2")["LuaScriptState"])
+        self.assertEqual([], json.loads(host["LuaScriptState"])["p"])
+        self.assertEqual("", host["Turns"]["TurnColor"])
+
     def test_isolated_variant(self):
         base = assemble(multiplayer=True)
         table = assemble(gallery=True)
-        self.assertEqual(table["SaveName"], "Secret Hitler Expansion v5")
+        self.assertEqual(table["SaveName"], f"Secret Hitler Expansion {VERSION}")
+        trim_deck(base, EFFECTS, {"a0af64"})
         self.assertEqual(table, json.loads(GALLERY_OUTPUT.read_bytes()))
         self.assertNotIn(GALLERY_GUID, script_files()[1])
         self.assertNotIn(GALLERY_GUID, script_files(practice=True)[1])
@@ -86,8 +110,14 @@ class GalleryBuild(unittest.TestCase):
             self.assertEqual(json.loads(entry["raw"]), card)
             self.assertEqual(entry["text"], plain(card["Description"]))
             self.assertEqual(entry["art"], top(table, entry["ref"])["CustomImage"]["ImageURL"])
-        self.assertEqual(data["pieces"]["artifacts"]["entries"][2]["text"],
-                         "[Reveal anytime.] You gain the Aegis effect.")
+            for version in [entry, *entry.get("versions", [])]:
+                printed = json.loads(version["raw"])
+                for state in (printed, printed["States"]["2"]):
+                    sheet = str(state["CardID"] // 100)
+                    self.assertEqual(state["CustomDeck"][sheet]["FaceURL"], version["art"], version["id"])
+        self.assertNotIn("artifacts", data["pieces"])
+        self.assertNotIn("uses", data["sets"][0]["cards"][1])
+        self.assertEqual(top(table, EFFECTS), top(base, EFFECTS))
 
     def test_approved_dependency_is_unique_and_disabled_sets_start_out(self):
         for enabled, counts in ((True, (72, 68)), (False, (60, 67))):
@@ -95,6 +125,32 @@ class GalleryBuild(unittest.TestCase):
             fixture(table, enabled=enabled)
             verify(table)
             self.assertEqual(tuple(len(top(table, k)["DeckIDs"]) for k in (ABILITIES, EFFECTS)), counts)
+
+    def test_revised_card_wording_and_puppeteer_target(self):
+        table = assemble(gallery=True)
+        data = json.loads(top(table, GALLERY_GUID)["LuaScriptState"])
+        text = {c["id"]: c["text"] for c in data["sets"][0]["cards"]}
+        self.assertIn("Both Cooperate — Each draws two random abilities", text["conspirator"])
+        self.assertIn("draws three and keeps one free if they have none", text["conspirator"])
+        self.assertIn("gain the Unpopular effect at the start of the next round", text["wager"])
+        self.assertIn("Target a different eligible Chancellor who downvoted.", text["runoff"])
+        self.assertIn("Look at the first and fourth policy tiles of the policy deck.", text["oracle"])
+        self.assertEqual("Target another player. They gain the Blackmailed effect.", text["blackmailer"])
+        row = data["sets"][0]["cards"][3]
+        self.assertEqual(["blackmailed"], row["uses"])
+        marker = data["pieces"]["blackmailed"]
+        effect = marker["entries"][0]["text"]
+        self.assertEqual(effect.splitlines()[0],
+                         "Each round the Blackmailer privately demands an upvote or a downvote.")
+        self.assertEqual(effect, json.loads(marker["raw"])["Description"])
+        self.assertIn("You remain Blackmailed.", effect)
+        self.assertTrue(effect.endswith("After three rounds have ended, remove this effect."))
+        self.assertEqual("One vote", row["versions"][0]["label"])
+        self.assertIn("Privately name upvote or downvote.", row["versions"][0]["text"])
+        self.assertNotIn("uses", row["versions"][0])
+        self.assertIn("puppet", {p.stem: spec for p, spec in additions()}["runoff"]["symbols"])
+        self.assertEqual(text["benefactor"], "[Right after another player reveals an ability,] "
+                         "draw a random enchantment and equip it to their ability.")
 
     def test_reject_bad_registrations(self):
         for invalid in ("path", "duplicate", "missing", "link", "joke", "invalid", "repeat"):
@@ -115,7 +171,9 @@ class GalleryBuild(unittest.TestCase):
             else:
                 group["cards"].append(group["cards"][0])
             with self.subTest(invalid=invalid), self.assertRaises(ValueError):
-                compile_catalog(assemble(multiplayer=True), cfg, additions())
+                table = assemble(multiplayer=True)
+                trim_deck(table, EFFECTS, {"a0af64"})
+                compile_catalog(table, cfg, additions())
 
 
 MOCK = r"""
@@ -160,8 +218,13 @@ for i=1,9 do
     local buttons={}
     local guid='a0ae6'..i
     local function add(b) b.index=0; buttons[1]=b end
-    tableObjects[guid]={getGUID=function() return guid end, getButtons=function() return buttons end,
+    local tile = {getGUID=function() return guid end, getButtons=function() return buttons end,
         setColorTint=noop, createButton=add, editButton=add, addContextMenuItem=noop}
+    tile.getCustomObject=function() return {} end
+    tile.setCustomObject=function(mesh) tile.mesh=mesh end
+    tile.setDescription=function(d) tile.text=d end
+    tile.reload=function() buttons={} end
+    tableObjects[guid]=tile
 end
 local seats = {}
 local world = {}
@@ -174,7 +237,7 @@ local function identity(color,host,admin)
 end
 Player={White=identity('White',true,true),Red=identity('Red',false,false),Blue=identity('Blue',false,true)}
 observer=identity('Grey',false,false)
-Global={getVar=function(k) return k=='started' and started end,
+Global={call=noop,getVar=function(k) return k=='started' and started end,
         getTable=function(k) return k=='players' and (players or {}) or {} end}
 tableObjects.f6877f={getVar=function() return drafting end,getTable=function() return drafters end}
 Wait={frames=function(fn) fn() end,time=function(fn) tick=fn end}
@@ -260,7 +323,7 @@ class GalleryRuntime(unittest.TestCase):
         for i in range(1, 10):
             self.assertEqual(g.view("White", f"pick{i}.label"), "OUT")
         g.press("White", "setSwitch")
-        self.totals(69)
+        self.totals(69, 68)
         self.assertEqual(json.loads(g.deck(ABILITIES)), top(assemble(multiplayer=True), ABILITIES))
         g.galleryToggle(g.Player.White)
         self.totals()
@@ -284,39 +347,110 @@ class GalleryRuntime(unittest.TestCase):
         self.assertEqual(g.view("Red", "cardTitle.text"), "Pactmaker")
         g.open("Blue")
         g.press("Blue", "setSwitch")
-        self.totals(69)
+        self.totals(69, 68)
         g.press("Blue", "pick7")
-        self.totals(68)
+        self.totals(68, 68)
         self.assertEqual(g.view("Red", "pick7.label"), "OUT")
         self.assertEqual(g.view("White", "cardTitle.text"), "Oracle")
         g.Player.Blue.admin = False
         g.press("Blue", "pick7")
         g.tick()
-        self.totals(68)
+        self.totals(68, 68)
         self.assertFalse(g.view("Blue", "include.enabled"))
         g.Player.Red.admin = True
         g.tick()
         self.assertTrue(g.view("Red", "include.enabled"))
         g.press("Red", "restoreSet")
-        self.totals(69)
+        self.totals(69, 68)
 
     def test_cards_keep_play_state_and_deck_back(self):
         g = self.g
         g.galleryToggle(g.Player.White)
         full = json.loads(g.deck(ABILITIES))
         g.tile("White", 2)
-        self.totals(68)
+        self.totals(68, 68)
         g.galleryToggle(g.Player.White)
         self.totals(60)
         self.assertEqual(g.label("toggle.text"), "Set OFF")
         self.assertEqual(json.loads(g.deck(ABILITIES))["ContainedObjects"],
                          top(self.game, ABILITIES)["ContainedObjects"][:60])
         g.galleryToggle(g.Player.White)
-        self.totals(68)
+        self.totals(68, 68)
         g.tile("White", 2)
-        self.totals(69)
+        self.totals(69, 68)
         self.assertEqual(json.loads(g.deck(ABILITIES)), full)
-        self.assertEqual(json.loads(g.deck(EFFECTS)), top(self.game, EFFECTS))
+        self.assertEqual(json.loads(g.deck(EFFECTS)), top(assemble(multiplayer=True), EFFECTS))
+
+    def test_preview_does_not_change_the_deck_and_only_editors_can_apply_it(self):
+        g = self.g
+        for color in ("White", "Red", "Blue"):
+            g.open(color)
+            self.assertFalse(g.view(color, "version.enabled"))
+            g.press(color, "face4")
+            self.assertIn("Three rounds", g.view(color, "version.label"))
+        g.press("White", "setSwitch")
+        g.press("White", "links")
+        self.assertEqual(g.view("White", "cardTitle.text"), "Blackmailed")
+        effect = json.loads(g.onSave())["pieces"]["blackmailed"]
+        self.assertEqual(g.view("White", "zoom.backgroundImage"), effect["entries"][0]["art"])
+        g.press("Red", "version")
+        self.assertIn("One vote", g.view("Red", "version.label"))
+        g.press("Red", "include")
+        self.totals(69, 68)
+        self.assertFalse(g.view("Red", "include.enabled"))
+        self.assertIn("Three rounds", g.view("Blue", "version.label"))
+        g.press("Blue", "version")
+        self.assertIn("Use v1", g.view("Blue", "include.label"))
+        self.assertFalse(g.view("Blue", "links.visible"))
+        g.press("Blue", "include")
+        self.totals(69, 67)
+        self.assertEqual(g.galleryVersion(self.lua.table_from({"id": "blackmailer"})), "blackmailer-one-vote")
+        self.assertEqual(g.view("White", "cardTitle.text"), "Blackmailer")
+        self.assertIn("One vote", g.view("White", "version.label"))
+        legacy = json.loads(g.deck(ABILITIES))["ContainedObjects"][63]
+        self.assertIn("downvote", legacy["Description"])
+        self.assertEqual(legacy["CustomDeck"], legacy["States"]["2"]["CustomDeck"])
+        self.assertEqual(legacy["Description"], legacy["States"]["2"]["Description"])
+        self.assertEqual(legacy["GUID"], "a0ac64")
+        tile = g.getObjectFromGUID("a0ae64")
+        self.assertEqual(tile.text, legacy["Description"])
+        self.assertEqual(tile.mesh.image, legacy["CustomDeck"]["1370"]["FaceURL"])
+        self.assertEqual(tile.mesh.image, tile.mesh.image_bottom)
+        self.boot(g.onSave(), {key: g.deck(key) for key in (ABILITIES, EFFECTS)})
+        g = self.g
+        g.open("White")
+        g.press("White", "face4")
+        self.assertIn("One vote", g.view("White", "version.label"))
+        g.press("White", "version")
+        g.press("White", "include")
+        self.totals(69, 68)
+        self.assertEqual(json.loads(g.deck(ABILITIES)), top(assemble(multiplayer=True), ABILITIES))
+        self.assertEqual(json.loads(g.deck(EFFECTS)), top(assemble(multiplayer=True), EFFECTS))
+        g.started = True
+        g.press("White", "version")
+        g.press("White", "include")
+        self.totals(69, 68)
+
+    def test_changing_version_never_adds_an_excluded_card_or_corrupts_a_deck(self):
+        g = self.g
+        g.open("White")
+        g.press("White", "face4")
+        g.press("White", "version")
+        g.press("White", "include")
+        self.totals()
+        g.press("White", "setSwitch")
+        self.totals(69, 67)
+        saved = g.onSave()
+        g.press("White", "version")
+        g.failNext = EFFECTS
+        g.press("White", "include")
+        self.assertEqual(json.loads(saved), json.loads(g.onSave()))
+        self.totals(69, 67)
+        self.assertIn("downvote", json.loads(g.deck(ABILITIES))["ContainedObjects"][63]["Description"])
+        g.press("White", "include")
+        self.totals(69, 68)
+        g.press("White", "pick4")
+        self.totals(68, 67)
 
     def test_handoff_disconnect_and_grey_reader(self):
         g = self.g
@@ -331,8 +465,12 @@ class GalleryRuntime(unittest.TestCase):
         self.assertFalse(g.view("Blue", "root.visible"))
         g.galleryOpen(g.observer)
         self.assertIn("Oracle", g.grey.text)
+        g.grey.callback("", 2)
+        self.assertIn("Pactmaker", g.grey.text)
+        self.assertFalse(any(label.startswith("Effect  /") for label in g.grey.options.values()))
         g.grey.callback("", 7)
         self.assertIn("Wager", g.grey.text)
+        self.assertIn("Effect  /  Unpopular", list(g.grey.options.values()))
         self.assertIsNone(g.view("Grey", "root.visible"))
 
     def test_restore_exclusions_but_not_open_books(self):
@@ -350,9 +488,9 @@ class GalleryRuntime(unittest.TestCase):
         self.assertIsNone(g.view("White", "root.visible"))
         g.open("White")
         self.assertEqual(g.view("White", "pick6.label"), "OUT")
-        self.totals(68)
+        self.totals(68, 68)
         g.press("White", "restoreSet")
-        self.totals(69)
+        self.totals(69, 68)
 
     def test_set_and_card_pages_share_a_dependency(self):
         self.boot(fixture(assemble(multiplayer=True)))
@@ -382,19 +520,25 @@ class GalleryRuntime(unittest.TestCase):
         self.totals(61, 68)
         self.assertEqual(g.view("White", "indexTitle.text"), "1 of 11 selected")
 
-    def test_linked_effect_pages_use_printed_rules(self):
+    def test_pactmaker_has_no_artifact_browser_but_other_links_remain(self):
         g = self.g
         g.open("White")
         g.press("White", "face2")
+        self.assertEqual(g.view("White", "cardTitle.text"), "Pactmaker")
+        for field in ("links", "prevLink", "nextLink", "linkCount"):
+            self.assertFalse(g.view("White", field + ".visible"))
+        self.assertTrue(g.view("White", "cardNumber.visible"))
+        g.press("White", "face7")
         g.press("White", "links")
-        g.press("White", "nextLink")
-        g.press("White", "nextLink")
-        self.assertEqual(g.view("White", "rules.text"), "[Reveal anytime.] You gain the Aegis effect.")
-        g.press("White", "links")
+        self.assertEqual(g.view("White", "cardTitle.text"), "Unpopular")
         g.press("White", "face9")
         g.press("White", "links")
         g.press("White", "prevLink")
         self.assertEqual(g.view("White", "cardTitle.text"), "Vigorous")
+        g.press("White", "face2")
+        self.assertFalse(g.view("White", "links.visible"))
+        self.assertFalse(g.view("White", "nextLink.visible"))
+        self.assertEqual(g.view("White", "cardTitle.text"), "Pactmaker")
         self.totals()
 
     def test_failure_or_manual_changes_cannot_replace_a_deck(self):

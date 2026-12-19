@@ -297,6 +297,7 @@ class AbilityTests(unittest.TestCase):
             vote('JJNNNN') fire(5)
             assert(not next(layout) and not dialog.White and tracker==1)
             play(runoffCard)
+            assert(dialog.White.msg=='Runoff  •  Target Chancellor')
             assert(not inTable(dialog.White.choices,'White') and not inTable(dialog.White.choices,'Brown'))
             dialog.White.reply('Green')
             assert(getChan()=='Green' and getPres()=='White' and tracker==0)

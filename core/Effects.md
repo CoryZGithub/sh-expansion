@@ -4,6 +4,8 @@ The three rows under the 60 abilities are the host’s complete effect reference
 
 **Mark of Shame** marks a misplay or a misread card as a joke. It has no rules penalty. Keep it out of random effect draws, status checks, ability limits and gameplay statistics.
 
+The optional [Blackmailed effect](../additions/Playing.md#blackmailer) comes from Dekko’s three-round Blackmailer. Its counter and private demands are separate from the three original effect rows. Removing that ability from the deal or selecting its one-vote version leaves the standard effects deck unchanged.
+
 Use the [printed text](Cards.md) and the host’s current rulings. The [notebook](Rules.md) supplies general timing when it agrees. This guide does not import rulings from the old PDF. A missing duration means the face gives no timer. It does not make an effect immune to removal.
 
 ## Status effects and markers

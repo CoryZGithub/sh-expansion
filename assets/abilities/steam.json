@@ -1,38 +1,46 @@
 {
-  "oracle.png": {
-    "sha256": "2b825d8f8a5999b6516ec1b1293e12ccb2524e1db40144280c4f00dcc9b18d23",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/11425199927741782932/764BAF3D0494D3EF2E095E8DFFAC8F7E0C4CDD70/"
+  "oracle-v5-2-3.png": {
+    "sha256": "31f8cb22c93f61e9cf5232fa60a42cfbd765e348df313248105d21aea2275945",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/17381533807380211425/E3AB60CA6BEDD02AEF752FA4B228F4B01B47CDB1/"
   },
-  "pactmaker.png": {
-    "sha256": "7494c5bccf5278043891fdda4e1d3bb7630a4994ecce4b7ac13f17a2d7d5fa63",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/14055449476247999335/3B4519FD880D631064C01199D5A1531778F7C153/"
+  "pactmaker-v5-2-3.png": {
+    "sha256": "b17ed9ea563c28555bcf638fe9beb42c5da8a98a6ab79bca491b776f0f78a7f8",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/17889738642102396474/6BF23572F7D334209DE5EDE0B93AE4C4C6C8F571/"
   },
-  "runoff.png": {
-    "sha256": "996296df5139de6e0c87543d0c650576a184035e1fe4e3d8991dc7c98875fd0e",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/12011209618006242508/3E852EE104ABC9A1C09E99393B20E06905ACCDFD/"
+  "runoff-v5-2-3.png": {
+    "sha256": "41b0d65383705e7b52cd302cab4b3a251000437267e9ce905d4e876987db3587",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/17693579463424321077/027BED26C0CE1A3220827A3AC44AC0D581D14DE0/"
   },
-  "blackmailer-v3-1.png": {
-    "sha256": "636337c6ddaf13cb1f0ff390c1828a49f41e010ca12d35b41f6d74502efdac09",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/16489230007905795263/1060669A95D23565ACEABB1116294BD275AA37EA/"
+  "blackmailer-v5-2-3.png": {
+    "sha256": "f1b21aa4f1b101d98a2bfc2fe16aae6e604780643307ae4f953cc0e39bab6969",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/14497744120330977164/8A0823B265CCEEFD8B6E3ED4E06419CB6EED2C22/"
   },
-  "conspirator.png": {
-    "sha256": "58f312cd5ebedbad8b6feccd9d41a935fb273e17a737a5d45e725834e4d0bce0",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/17113946506294838427/ADE8D859A9E20A7DF19898339D17158F00FB7BDD/"
+  "conspirator-v5-2-3.png": {
+    "sha256": "e32d8e82b17cdcb7e124a0b80335aa66b54a005b2190989bd34dc6e5d1fccbe1",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/11175193827392849276/2C7E2D2795D4850D9982E8085664B1BDCE9FA701/"
   },
-  "smuggler.png": {
-    "sha256": "f63f06ffcc699ae045162170abe95087315c789d00db426a5dd9a14ea07f46ff",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/13969322767541021706/3E7FF4CCBD2C65B7E9CDEF2267A2982746B24D30/"
+  "smuggler-v5-2-3.png": {
+    "sha256": "d6c085406e50660e3e0c162a2f458e93e53e0279fbd95d21b2592089873fcfbb",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/15495494157353693892/A5C8A1A8B91BD332FCF86DDBF08A95EEDEC63941/"
   },
-  "wager.png": {
-    "sha256": "77bc245b7a1b3212d4681688e369805917ef99c5734349881448fe55583e813e",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/18444812531802262470/1715B5814933E9E9FE9E8567DD909533E5179515/"
+  "wager-v5-2-3.png": {
+    "sha256": "4e4ebc8eddb3d4b07469443112e38bd0bd0784d776a215b5bd8511d26f5e029f",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/16728119933247806159/75FAB31C45906396EC23DE77E2A41F92BBAF9D92/"
   },
-  "scavenger.png": {
-    "sha256": "872cc2a4fe37eb9227065a966affe2cc40739e762ecfe6e3a631ce503c7f9264",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/13826736238031786882/0A3E0CC98AC2A04C80BC7EF0E892F4C7F5E4AE10/"
+  "scavenger-v5-2-3.png": {
+    "sha256": "b973638641a19c472a86635a82d5d3750216d0fde7180927bd0120e1f710b606",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/13995117659257727740/A08F07B3E2196A5DDED720A0E88215DFDF2A4A9B/"
   },
-  "benefactor.png": {
-    "sha256": "6403402c4c8bae7ec59e3564ba8255f992f2d1e0cfd29e9b16a641e5652fa503",
-    "url": "https://steamusercontent-a.akamaihd.net/ugc/10484709251904305261/EDBA7FCD7662FBCC8EEFC7819766CFCB4E63785A/"
+  "benefactor-v5-2-3.png": {
+    "sha256": "382658d42f8b510f884475a72fa7fe1bd5fc15a58a195094cd5acfd6c73de6e6",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/13028915574088932366/149B8E570498E1D46B781C96E88B59C67F3BF3E9/"
+  },
+  "blackmailer-one-vote-v5-2-3.png": {
+    "sha256": "a31908b240026c635aa5b5d17bc0208d2368cd065b50f6983448caff0f158651",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/15036664189283997161/B9B74B8236FD79A078642AF4E79E2D9DCAC091F6/"
+  },
+  "blackmailed-lace-v5-2-1.png": {
+    "sha256": "b64f268e73d472638d7db5f7bd9277591c2c26d9ce348cabec2fd92621669369",
+    "url": "https://steamusercontent-a.akamaihd.net/ugc/11683364417807220969/DF1D0863FC494A9504D8E0C7154BBBD0E21BB118/"
   }
 }

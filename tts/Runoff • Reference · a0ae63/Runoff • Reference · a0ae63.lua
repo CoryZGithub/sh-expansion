@@ -2,7 +2,7 @@
 -- Startup deals a fresh game. Reloading a round already in progress preserves it.
 local function localSeats()
     local seats = getSeatedPlayers()
-    if #seats ~= 5 or #Player.getPlayers() ~= 5 then return false end
+    if #seats ~= 10 or #Player.getPlayers() ~= 10 then return false end
     local id = Player[seats[1]].steam_id
     for _,color in ipairs(seats) do
         if Player[color].steam_id ~= id or not Player[color].host then return false end
@@ -37,7 +37,7 @@ local function testVote(color,pass)
     if not pres or not chan then return Player[color].broadcast('Check both placards.') end
     local nominate = pres == chan
     if nominate then chan = Global.call('nextPres',pres) end
-    local ballots,extra = {},pass
+    local ballots = {}
     local status = Global.getTable('playerStatus')
     local jaIds,neinIds = Global.getTable('jaCardGuids'),Global.getTable('neinCardGuids')
     for _,seat in ipairs(Global.getTable('players')) do
@@ -49,19 +49,22 @@ local function testVote(color,pass)
             return Player[color].broadcast('Return both ballots to every hand first.')
         end
         if (status[seat] or 1)<=3 then
-            local yes = seat == pres or seat == chan
-            if not yes and extra then yes,extra=true,false end
-            ballots[seat] = yes and ja or nein
+            -- Put the nominees first so both support their ticket when possible.
+            local index = (seat == pres or seat == chan) and 1 or #ballots+1
+            table.insert(ballots,index,{seat=seat,ja=ja,nein=nein})
         end
     end
+    if #ballots == 0 then return Player[color].broadcast('No eligible voters.') end
+    local half = math.floor(#ballots/2)
+    local yes = pass and half+1 or math.min(2,half)
     casting = true
     Wait.time(function() casting=false end,1.5)
     if nominate then
         invoke('forceObjectToPlayer',getObjectFromGUID('7dba7e'),chan,
             {forward=11,right=0,up=0,forceHeight=2.5},{x=0,y=0,z=0})
     end
-    for seat,ballot in pairs(ballots) do
-        invoke('forceObjectToPlayer',ballot,seat,{forward=12,right=-6,up=0,forceHeight=2.4},
+    for i,ballot in ipairs(ballots) do
+        invoke('forceObjectToPlayer',i<=yes and ballot.ja or ballot.nein,ballot.seat,{forward=12,right=-6,up=0,forceHeight=2.4},
             {x=0,y=180,z=180})
     end
     Global.call('createVoteWait')
@@ -140,7 +143,7 @@ function shPracticeFinish(_,color)
         if invoke('isPolicyCard',o) then table.insert(hand,o) end
     end
     if #hand<2 or #hand>3 then return Player[color].broadcast('Check the policy hand.') end
-    if nine() then Global.call('shxNoPolicy') end
+    if nine() then Global.call('shxNextGovernment') end
     Global.call('shxEndElection')
     for _,tile in ipairs(hand) do
         tile.setRotation({0,180,180})

@@ -420,26 +420,32 @@ function createLabels()
     self.createButton(buttonParam)
 end
 
-function createP1Buttons()
-    buttonParam = {}
-    for i = 1,10 do
-        buttonParam.click_function = 'setPlayer1-' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = PLAYER1_POS[i]
-        buttonParam.width = 1000
-        buttonParam.height = 400
-        buttonParam.font_color = stringColorToRGB(COLOR_TABLE[i])
-        buttonParam.font_size = 200
-        buttonParam.scale = {0.25,0.25,0.25}
+-- Match the Expansion Tool's contrast without changing the ink used for lines.
+local darkSeatLabels = {
+    Brown = {0.81, 0.54, 0.33}, Red = {1, 0.27, 0.25}, Purple = {0.73, 0.38, 1}
+}
 
-        if player1 == COLOR_TABLE[i] then
-            buttonParam.color = stringColorToRGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
+local function seatColors(name, selected)
+    local tint = stringColorToRGB(name)
+    if selected then
+        return tint, darkSeatLabels[name] and {1,1,1} or {0,0,0}
     end
+    return {0,0,0,1}, darkSeatLabels[name] or tint
+end
+
+local function createSeatButtons(action, positions, selected)
+    for i, name in ipairs(COLOR_TABLE) do
+        local background, text = seatColors(name, selected == name)
+        self.createButton({
+            click_function = action .. i, function_owner = self, label = name,
+            position = positions[i], width = 250, height = 100,
+            font_size = 50, color = background, font_color = text
+        })
+    end
+end
+
+function createP1Buttons()
+    createSeatButtons('setPlayer1-', PLAYER1_POS, player1)
 end
 
 function setPlayer1(clickedButton, playerColor, index)
@@ -460,25 +466,7 @@ for k = 1,10 do
 end
 
 function createP2Buttons()
-    buttonParam = {}
-    for i = 1,10 do
-        buttonParam.click_function = 'setPlayer2-' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = PLAYER2_POS[i]
-        buttonParam.width = 1000
-        buttonParam.height = 400
-        buttonParam.font_color = stringColorToRGB(COLOR_TABLE[i])
-        buttonParam.font_size = 200
-        buttonParam.scale = {0.25,0.25,0.25}
-
-        if player2 == COLOR_TABLE[i] then
-            buttonParam.color = stringColorToRGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
-    end
+    createSeatButtons('setPlayer2-', PLAYER2_POS, player2)
 end
 
 function setPlayer2(clickedButton, playerColor, index)
@@ -499,25 +487,7 @@ for k = 1,10 do
 end
 
 function createColorButtons()
-    buttonParam = {}
-    for i = 1,10 do
-        buttonParam.click_function = 'setLineColor' .. i
-        buttonParam.label = COLOR_TABLE[i]
-        buttonParam.function_owner = self
-        buttonParam.position = COLOR_POS[i]
-        buttonParam.width = 1000
-        buttonParam.height = 400
-        buttonParam.font_color = stringColorToRGB(COLOR_TABLE[i])
-        buttonParam.font_size = 200
-        buttonParam.scale = {0.25,0.25,0.25}
-
-        if lineColor == COLOR_TABLE[i] then
-            buttonParam.color = stringColorToRGB(COLOR_TABLE[i])
-        else
-            buttonParam.color = {0,0,0,1}
-        end
-        self.createButton(buttonParam)
-    end
+    createSeatButtons('setLineColor', COLOR_POS, lineColor)
 end
 
 function setLineColor(clickedButton, playerColor, index)
@@ -577,7 +547,8 @@ function givetMenu()
     self.clearButtons()
 
     for i = 1,10 do
-        local buttonParam = {click_function = 'giveTool' .. i, label = COLOR_TABLE[i], color = stringColorToRGB(COLOR_TABLE[i]), function_owner = self,
+        local background, text = seatColors(COLOR_TABLE[i], true)
+        local buttonParam = {click_function = 'giveTool' .. i, label = COLOR_TABLE[i], color = background, font_color = text, function_owner = self,
             position = GIVE_TOOL_BUTTON_POS[i], rotation = {0,0,0}, width = 1800, height = 1000, font_size = 400, scale = {0.25,0.25,0.25}}
         self.createButton(buttonParam)
     end

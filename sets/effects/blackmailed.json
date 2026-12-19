@@ -1,0 +1,8 @@
+{
+  "name": "Blackmailed",
+  "kind": "Effect",
+  "description": "Each round the Blackmailer privately demands an upvote or a downvote.\nIf you vote against their demand, you must give them an ability card from your hand if possible. You remain Blackmailed.\nAfter three rounds have ended, remove this effect.",
+  "face_file": "blackmailed-lace-v5-2-1.png",
+  "sheet": 1371,
+  "guid": "a0af64"
+}

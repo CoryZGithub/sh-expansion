@@ -71,7 +71,7 @@ votes = {}
 disableVote = false
 votePassed = false
 blockDraw = false
-local runoff, resumeRunoff
+local runoff, resumeRunoff, roundCheck
 
 --Wait timers
 voteWaitId = nil
@@ -425,6 +425,10 @@ function onObjectEnterScriptingZone(zone, enterObject)
 	if enterObject then
 		if zone.guid == topdeck_zone_guid and enterObject.guid == ELECTION_TRACKER_GUID then
 			editButtonByLabel(drawPileBoard_guid, 'Draw 3', 'Topdeck', 'topdeckCard')
+		elseif started and (zone.guid == DISCARD_ZONE_GUID or inTable(liberal_zone_guids, zone.guid)
+				or inTable(fascist_zone_guids, zone.guid)) and isPolicyCard(enterObject) then
+			-- A policy may reach its slot after the card's own drop check.
+			createPolicyCardWait()
 		end
 	end
 end
@@ -651,12 +655,91 @@ function init()
 	end
 end
 
+-- Hotseat gives every seat host rights. Pick just one owner in table order,
+-- even if the list of players has been shuffled.
+local function noteTakerOwner()
+	local promoted, first
+	for _, color in ipairs(MAIN_PLAYABLE_COLORS) do
+		if inTable(players, color) then
+			if Player[color].host then return color end
+			if Player[color].admin then promoted = promoted or color end
+			first = first or color
+		end
+	end
+	-- With a spectating host, leave shared controls admin-only until assigned.
+	return promoted or (options.noteType > 6 and first) or ''
+end
+
+function setupNoteTaker(color)
+	-- Also find a board restored from a midgame save. Reassign it in place so
+	-- the shared notes survive and the chat command cannot make copies.
+	for _, board in ipairs(getObjects()) do
+		if board.getVar('playerNoteTaker') ~= nil then
+			if color then
+				if not board.getVar('sharedHistory') then
+					return 'Use the private notetaker menu to change its owner.'
+				end
+				setupPlayer(board, color)
+			end
+			return
+		end
+	end
+
+	color = color or noteTakerOwner()
+	local params = {position = {-100, 100, -100}, sound = false}
+	if options.noteType == 1 then
+		params.type = 'Chess_Board'
+		params.scale = {1.55, 1.55, 1.55}
+	elseif options.noteType == 2 then
+		params.type = 'Go_Board'
+		params.scale = {1.45, 1.45, 1.45}
+	elseif options.noteType == 3 then
+		params.type = 'Checker_Board'
+		params.scale = {1.55, 1.55, 1.55}
+	elseif options.noteType == 4 then
+		params.type = 'reversi_board'
+		params.scale = {1.45, 1.45, 1.45}
+	elseif options.noteType == 5 then
+		params.type = 'Custom_Board'
+		params.scale = {1, 1, 1}
+	elseif options.noteType == 6 then
+		params.type = 'Custom_Model'
+		params.scale = {1.05, 1.05, 1.05}
+	elseif options.noteType > 6 then
+		params.type = 'backgammon_board'
+		params.scale = {1.8, 1.8, 1.8}
+	end
+	local notetaker = spawnObject(params)
+	local shared = tostring(options.noteType < 7)
+	notetaker.setLuaScript(newNoteTakerLuaScript(color, shared, tostring(options.noteType == 8),
+		'false', 'false', 'false', shared))
+	if options.noteType == 5 then
+		local custom = {}
+		custom.image = 'https://steamusercontent-a.akamaihd.net/ugc/486766424829587499//FDF54ECD5D1706DE0A590239E84D62CDE757FE46/'
+		notetaker.setCustomObject(custom)
+	elseif options.noteType == 6 then
+		local custom = {}
+		custom.diffuse = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492866532/6639B6E1AB511AB10D53DB91B2A47A0A63410DDF/'
+		custom.mesh = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492865468/51C18F993BBDD5D1B55FE5261A625B2CE0B2FD9F/'
+		custom.type = 4
+		custom.material = 3
+		notetaker.setCustomObject(custom)
+	end
+end
+
 function onChat(messageIn, player)
 	local message = string.gsub(messageIn, '%s+', ' ')
 	local messageTable = string.tokenize(message, ' ')
 	messageTable[1] = string.lower(messageTable[1])
 
-	if messageTable[1] == 'r' then
+	if messageTable[1] == 'roundcheck' and #messageTable == 1 then
+		if player.admin then
+			player.print(roundCheck())
+		else
+			player.print('Round check is available to the host and promoted players.')
+		end
+		return false
+	elseif messageTable[1] == 'r' then
 		if started then
 			player:print(tellRole(player.color))
 		else
@@ -697,49 +780,8 @@ function onChat(messageIn, player)
 			if messageTable[2] then
 				messageTable[2] = string.titlecase(messageTable[2])
 				if inTable(MAIN_PLAYABLE_COLORS, messageTable[2]) then
-					local params = {position = {-100, 100, -100}, sound = false}
-					if options.noteType == 1 then
-						params.type = 'Chess_Board'
-						params.scale = {1.55, 1.55, 1.55}
-					elseif options.noteType == 2 then
-						params.type = 'Go_Board'
-						params.scale = {1.45, 1.45, 1.45}
-					elseif options.noteType == 3 then
-						params.type = 'Checker_Board'
-						params.scale = {1.55, 1.55, 1.55}
-					elseif options.noteType == 4 then
-						params.type = 'reversi_board'
-						params.scale = {1.45, 1.45, 1.45}
-					elseif options.noteType == 5 then
-						params.type = 'Custom_Board'
-						params.scale = {1, 1, 1}
-					elseif options.noteType == 6 then
-						params.type = 'Custom_Model'
-						params.scale = {1.05, 1.05, 1.05}
-					elseif options.noteType > 6 then
-						params.type = 'backgammon_board'
-						params.scale = {1.8, 1.8, 1.8}
-					end
-					local notetaker = spawnObject(params)
-					if options.noteType < 7 then
-						notetaker.setLuaScript(newNoteTakerLuaScript(messageTable[2], 'true', 'false', 'false', 'false', 'false', 'true'))
-					elseif options.noteType == 7 then
-						notetaker.setLuaScript(newNoteTakerLuaScript(messageTable[2], 'false', 'false', 'false', 'false', 'false', 'false'))
-					elseif options.noteType == 8 then
-						notetaker.setLuaScript(newNoteTakerLuaScript(messageTable[2], 'false', 'true', 'false', 'false', 'false', 'false'))
-					end
-					if options.noteType == 5 then
-						local custom = {}
-						custom.image = 'https://steamusercontent-a.akamaihd.net/ugc/486766424829587499//FDF54ECD5D1706DE0A590239E84D62CDE757FE46/'
-						notetaker.setCustomObject(custom)
-					elseif options.noteType == 6 then
-						local custom = {}
-						custom.diffuse = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492866532/6639B6E1AB511AB10D53DB91B2A47A0A63410DDF/'
-						custom.mesh = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492865468/51C18F993BBDD5D1B55FE5261A625B2CE0B2FD9F/'
-						custom.type = 4
-						custom.material = 3
-						notetaker.setCustomObject(custom)
-					end
+					local message = setupNoteTaker(messageTable[2])
+					if message then player.print(message) end
 				else
 					player:print('ERROR: Unknown color ' .. messageTable[2] .. '.', {1, 0, 0})
 				end
@@ -848,7 +890,8 @@ function chatHelp(admin)
 					'   help - This message'
 	if admin then
 		msg = msg .. '\nadmin chat commands:\n' ..
-					'   notetaker color - give a notetaker to that color\n' ..
+					'   notetaker color - move the shared notetaker to that color\n' ..
+					'   roundcheck - privately check election progress\n' ..
 					'   returnvotes - return all vote cards\n' ..
 					'   c color [name* or steam id] - sets player to color\n' ..
 					'   promote [name* or steam id] - promotes/demotes player\n' ..
@@ -1456,22 +1499,24 @@ function boardCardHandler(card)
 	end
 end
 
+local function canPreside(color)
+	local status = playerStatus[color] or 1
+	return inTable(players, color) and (status <= 2 or status == 4)
+end
+
 function nextPres(playerIn)
-	local nextList
-	if bit32.band(options.expansionOptionStatus, 2) == 2 then
-		nextList = {White = 'Maroon', Brown = 'White', Red = 'Brown', Orange = 'Red', Yellow = 'Orange', Green = 'Yellow', Teal = 'Green', Blue = 'Teal', Purple = 'Blue', Pink = 'Purple', Tan = 'Pink', Maroon = 'Tan'}
-	else
-		nextList = {White = 'Brown', Brown = 'Red', Red = 'Orange', Orange = 'Yellow', Yellow = 'Green', Green = 'Teal', Teal = 'Blue', Blue = 'Purple', Purple = 'Pink', Pink = 'Tan', Tan = 'Maroon', Maroon = 'White'}
+	-- The deal shuffles players. Follow the physical seats for at most one lap.
+	local step = bit32.band(options.expansionOptionStatus, 2) == 2 and -1 or 1
+	local count = #ALL_PLAYABLE_COLORS
+	for index, color in ipairs(ALL_PLAYABLE_COLORS) do
+		if color == playerIn then
+			for offset = 1, count do
+				local nextColor = ALL_PLAYABLE_COLORS[(index - 1 + step * offset) % count + 1]
+				if canPreside(nextColor) then return nextColor end
+			end
+			return nil
+		end
 	end
-	local checkPres = playerIn
-	local returnVal = nextList[checkPres]
-
-	while not inTable(players, returnVal) or (_G.playerStatus[returnVal] == 3) or (_G.playerStatus[returnVal] > 4)  do
-		checkPres = returnVal
-		returnVal = nextList[checkPres]
-	end
-
-	return returnVal
 end
 
 function movePlacards(playerIn, returnVoteCards, beforeCounters)
@@ -1480,7 +1525,8 @@ function movePlacards(playerIn, returnVoteCards, beforeCounters)
 	runoff = nil -- A new presidency ends any pending response or second ballot.
 	local moveToPlayer = playerIn
 	if forcePres then
-		moveToPlayer = forcePres
+		-- The regular successor may have died during a special election.
+		moveToPlayer = canPreside(forcePres) and forcePres or nextPres(forcePres)
 		forcePres = nil
 	end
 
@@ -1494,9 +1540,15 @@ function movePlacards(playerIn, returnVoteCards, beforeCounters)
 		votePassed = false
 	end
 
+	if not moveToPlayer then
+		broadcastToAll('No eligible President. Check player statuses.', {1,0.7,0.2})
+		return
+	end
 	local tmpPres = getObjectFromGUID(PRESIDENT_GUID)
-	tmpPres.setVar('lastPres', moveToPlayer)
-	if tmpPres then giveObjectToPlayer(tmpPres, moveToPlayer, {forward = 11, right = 0, up = 0, forceHeight = 2.2}, NO_ROT, false, false) end
+	if tmpPres then
+		tmpPres.setVar('lastPres', moveToPlayer)
+		giveObjectToPlayer(tmpPres, moveToPlayer, {forward = 11, right = 0, up = 0, forceHeight = 2.2}, NO_ROT, false, false)
+	end
 	local tmpChan = getObjectFromGUID(CHANCELOR_GUID)
 	if tmpChan then giveObjectToPlayer(tmpChan, moveToPlayer, {forward = 11, right = 0, up = 0, forceHeight = 2.8}, NO_ROT, false, false) end
 end
@@ -1576,7 +1628,10 @@ function createPolicyCardWait()
 	if policyWaitId then
 		Wait.stop(policyWaitId)
 	end
-	policyWaitId = Wait.time(function() startPolicyCardCheck() end, 1)
+	policyWaitId = Wait.time(function()
+		policyWaitId = nil
+		startPolicyCardCheck()
+	end, 1)
 end
 
 function startPolicyCardCheck()
@@ -1703,13 +1758,12 @@ function policyCardCoroutine()
 		end
 
 		-- Banners and board card handler
-		if #cardLists.liberalPlayedList > 0 and (#cardLists.liberalPlayedList + #cardLists.liberalNotUsedList) > lastLiberalPlayed then
-			lastLiberalPlayed = #cardLists.liberalPlayedList + #cardLists.liberalNotUsedList
-			bannerZoneGuid = liberal_zone_guids[lastLiberalPlayed]
-			tmpZone = getObjectFromGUID(bannerZoneGuid)
-			inZone = tmpZone.getObjects()
+		local liberalSlot = #cardLists.liberalPlayedList + #cardLists.liberalNotUsedList
+		local fascistSlot = #cardLists.fascistPlayedList + #cardLists.fascistNotUsedList
+		if #cardLists.liberalPlayedList > 0 and liberalSlot > lastLiberalPlayed then
+			local zone = getObjectFromGUID(liberal_zone_guids[liberalSlot])
 			local cardType = nil
-			for i, j in ipairs(inZone) do
+			for _, j in ipairs(zone and zone.getObjects() or {}) do
 				if isLiberalPolicyCard(j) and not j.is_face_down then
 					cardType = text.liberalLetter
 				elseif isGreyPolicyCard(j) and not j.is_face_down then
@@ -1717,6 +1771,8 @@ function policyCardCoroutine()
 				end
 			end
 			if cardType then
+				lastLiberalPlayed = liberalSlot
+				bannerZoneGuid = liberal_zone_guids[liberalSlot]
 				shxPolicyPlaced('Liberal')
 				if options.autoNotate then
 					if topdeck then
@@ -1734,16 +1790,11 @@ function policyCardCoroutine()
 					movePrevPlacards()
 				end
 				startLuaCoroutine(Global, 'displayBannerCardsCoroutine')
-			else
-				lastLiberalPlayed = 0 -- didn't find the card
 			end
-		elseif #cardLists.fascistPlayedList > 0 and (#cardLists.fascistPlayedList + #cardLists.fascistNotUsedList) > lastFascistPlayed then
-			lastFascistPlayed = #cardLists.fascistPlayedList + #cardLists.fascistNotUsedList
-			bannerZoneGuid = fascist_zone_guids[lastFascistPlayed]
-			tmpZone = getObjectFromGUID(bannerZoneGuid)
-			inZone = tmpZone.getObjects()
+		elseif #cardLists.fascistPlayedList > 0 and fascistSlot > lastFascistPlayed then
+			local zone = getObjectFromGUID(fascist_zone_guids[fascistSlot])
 			local cardType = nil
-			for i, j in ipairs(inZone) do
+			for _, j in ipairs(zone and zone.getObjects() or {}) do
 				if isFascistPolicyCard(j) and not j.is_face_down then
 					cardType = text.fascistLetter
 				elseif isGreyPolicyCard(j) and not j.is_face_down then
@@ -1751,6 +1802,8 @@ function policyCardCoroutine()
 				end
 			end
 			if cardType then
+				lastFascistPlayed = fascistSlot
+				bannerZoneGuid = fascist_zone_guids[fascistSlot]
 				shxPolicyPlaced('Fascist')
 				if options.autoNotate then
 					if topdeck then
@@ -1769,8 +1822,6 @@ function policyCardCoroutine()
 					movePrevPlacards()
 				end
 				startLuaCoroutine(Global, 'displayBannerCardsCoroutine')
-			else
-				lastFascistPlayed = 0 -- didn't find the card
 			end
 		end
 		if autoNotateReshuffle then notateInfo('', '', '', '*Reshuffle*', false) end
@@ -1790,6 +1841,34 @@ function policyCardCoroutine()
 	end
 
 	return true
+end
+
+-- Count a space once, regardless of the order TTS returns the objects in it.
+-- A policy can cover a "Not Used" tile. Counting both looks one space ahead.
+local function scanPolicyTrack(zones, matches, policies, played, unused, grey)
+	local found = false
+	for index = #zones, 1, -1 do
+		local zone = getObjectFromGUID(zones[index])
+		local occupied, marker
+		for _, card in ipairs(zone and zone.getObjects() or {}) do
+			if matches(card) then
+				smartTableInsert(policies, card.guid)
+				smartTableInsert(played, card.guid)
+				occupied = true
+			elseif isGreyPolicyCard(card) then
+				smartTableInsert(grey, card.guid)
+				smartTableInsert(played, card.guid)
+				occupied = true
+			elseif isPolicyNotUsedCard(card) then
+				marker = card.guid
+			end
+		end
+		if occupied then
+			found = true
+		elseif found and marker then
+			smartTableInsert(unused, marker)
+		end
+	end
 end
 
 function getPolicyCardStatus(removeCards)
@@ -1892,48 +1971,10 @@ function getPolicyCardStatus(removeCards)
 			end
 		end
 	end
-	local tmpZoneGuid
-	local tmpZone
-	local cardFound = false
-	for i = #liberal_zone_guids, 1, -1 do
-		tmpZone = getObjectFromGUID(liberal_zone_guids[i])
-		if tmpZone then
-			inZone = tmpZone.getObjects()
-			for _, j in ipairs(inZone) do
-				if isLiberalPolicyCard(j) then
-					smartTableInsert(returnTable.liberalList, j.guid)
-					smartTableInsert(returnTable.liberalPlayedList, j.guid)
-					cardFound = true
-				elseif isGreyPolicyCard(j) then
-					smartTableInsert(returnTable.greyList, j.guid)
-					smartTableInsert(returnTable.liberalPlayedList, j.guid)
-					cardFound = true
-				elseif isPolicyNotUsedCard(j) and cardFound then
-					smartTableInsert(returnTable.liberalNotUsedList, j.guid)
-				end
-			end
-		end
-	end
-	cardFound = false
-	for i = #fascist_zone_guids, 1, -1 do
-		tmpZone = getObjectFromGUID(fascist_zone_guids[i])
-		if tmpZone then
-			inZone = tmpZone.getObjects()
-			for _, j in ipairs(inZone) do
-				if isFascistPolicyCard(j) then
-					smartTableInsert(returnTable.fascistList, j.guid)
-					smartTableInsert(returnTable.fascistPlayedList, j.guid)
-					cardFound = true
-				elseif isGreyPolicyCard(j) then
-					smartTableInsert(returnTable.greyList, j.guid)
-					smartTableInsert(returnTable.fascistPlayedList, j.guid)
-					cardFound = true
-				elseif isPolicyNotUsedCard(j) and cardFound then
-					smartTableInsert(returnTable.fascistNotUsedList, j.guid)
-				end
-			end
-		end
-	end
+	scanPolicyTrack(liberal_zone_guids, isLiberalPolicyCard, returnTable.liberalList,
+		returnTable.liberalPlayedList, returnTable.liberalNotUsedList, returnTable.greyList)
+	scanPolicyTrack(fascist_zone_guids, isFascistPolicyCard, returnTable.fascistList,
+		returnTable.fascistPlayedList, returnTable.fascistNotUsedList, returnTable.greyList)
 
 	shxCountStash(returnTable)
 	return returnTable
@@ -2024,10 +2065,14 @@ local function finishFailedVote(s)
     if votePassed then return end -- Decider or the Vote Passed tool.
     shxNoPolicy()
     resetBallot(s)
+    if not s.final then s.blackmails = shxBlackmailSnapshot() end
     local x = trackerPosition()
-    if s.pres ~= getPres() or s.chan ~= getChan()
-        or (x and s.tracker and math.abs(x - s.tracker) > 0.45) then
-        -- Keep the ballot even if somebody has already moved the pieces.
+    if s.pres ~= getPres() then s.changed = 'President'
+    elseif s.chan ~= getChan() then s.changed = 'Chancellor'
+    elseif x and s.tracker and math.abs(x - s.tracker) > 0.45 then s.changed = 'tracker' end
+    if s.changed then
+        -- Count the failed round even if someone already moved the pieces.
+        shxAdvanceBlackmails()
         if not s.final then
             s.phase = 'manual'
             runoff = s
@@ -2090,7 +2135,8 @@ end
 function runoffResolve(color)
     if shxBlackmailDue() then return false,'Settle Blackmailer first.' end
     local s = runoff
-    if not s or not inTable(runoffTargets(),color) then return false,'Check the last ballot.' end
+    if not s then return false,'No failed ballot.' end
+    if not inTable(runoffTargets(),color) then return false,'Check the last ballot.' end
     local president = getObjectFromGUID(PRESIDENT_GUID)
     if not president or not getPlayerPosRotVectors(s.pres).pos or not seatChancellor(color) then
         return false,'Check both placards.'
@@ -2101,6 +2147,7 @@ function runoffResolve(color)
         resetBallot(s)
         noteFailedTicket(s.pres,s.chan,'Runoff')
     end
+    if s.phase == 'advanced' or s.phase == 'manual' then shxRestoreBlackmails(s.blackmails) end
     if s.phase ~= 'manual' and (getPres() ~= s.pres or (s.phase == 'advanced' and president.getPositionSmooth())) then
         president.setVar('lastPres',s.pres)
         giveObjectToPlayer(president,s.pres,{forward=11,right=0,up=0,forceHeight=2.2},NO_ROT,false,true)
@@ -2128,13 +2175,34 @@ local function failedVote(pres,chan,revote)
 end
 
 function createVoteWait()
-	if not disableVote and not runoffPending() and not shxBlackmailDue() then
+	if started and options.scriptedVoting and not disableVote and not votePassed and not runoffPending() and not shxBlackmailDue() then
 		if voteWaitId then
 			Wait.stop(voteWaitId)
 		end
-		voteWaitId = Wait.time(function() startVoteCheck() end, 1)
+		voteWaitId = Wait.time(function()
+			voteWaitId = nil
+			startVoteCheck()
+		end, 1)
 	end
 end
+
+-- The host can observe a move even when the individual card misses onDrop.
+-- All paths use the same timers and the same physical ballot / policy checks.
+local function isBallotCard(card)
+	return inTable(jaCardGuids, card.guid) or inTable(neinCardGuids, card.guid)
+end
+
+local function checkTableCard(card)
+	if not started or not card or card.tag ~= 'Card' then return end
+	if isBallotCard(card) then
+		createVoteWait()
+	elseif isPolicyCard(card) then
+		createPolicyCardWait()
+	end
+end
+
+function onObjectDrop(_, card) checkTableCard(card) end
+function onObjectRotate(card) checkTableCard(card) end
 
 -- Keep the exact ticket and ballots until all reveal-time payments are settled.
 -- Only then publish the outcome and start the usual failed-vote return timer.
@@ -2155,64 +2223,118 @@ local function publishBallot(ballot)
 	votePassed = string.find(out, 'Vote passes') ~= nil
 end
 
-function startVoteCheck()
-	if disableVote or runoffPending() or shxBlackmailDue() then return end
-	local jaVote
-	local neinVote
-	local voteDone = true
-	local pos
-	votes = {}
+-- Wide hands may keep the unused ballot over eight units from the center.
+-- Only reveal the exact card accepted by this scan.
+local function ballotOut(card, center)
+	if findDistance(card.getPosition(), center) <= 8 then return false end
+	for _, zone in ipairs(card.getZones and card.getZones() or {}) do
+		if zone.type == 'Hand' or zone.tag == 'Hand' then return false end
+	end
+	return true
+end
 
-	for i, playerColor in pairs(players) do
-		jaVote = 0
-		neinVote = 0
-		jaCard = getObjectFromGUID(jaCardGuids[playerColor])
-		neinCard = getObjectFromGUID(neinCardGuids[playerColor])
-		if greyPlayer(playerColor) then
-			ph = getObjectFromGUID(greyPlayerHandGuids[playerColor])
-			if ph then
-				pos = ph.getPosition()
-				pos = {x = pos['x'], y = pos['y'], z = pos['z'] - 2.26}
-			end
-		else
-			local ph = Player[playerColor].getPlayerHand()
-			if ph then
-				pos = {x = ph['pos_x'], y = ph['pos_y'], z = ph['pos_z']}
+local function readBallot(color)
+	local center = seatHandPosition(color)
+	if not center then return 0, nil, 'missing hand zone' end
+	local ja = jaCardGuids[color] and getObjectFromGUID(jaCardGuids[color])
+	local nein = neinCardGuids[color] and getObjectFromGUID(neinCardGuids[color])
+	if not ja or not nein then return 0, nil, 'missing ballot' end
+	local a, b = ballotOut(ja, center), ballotOut(nein, center)
+	if a and b then return 0, nil, 'both ballots out' end
+	if not a and not b then return 0, nil, 'no ballot out' end
+	local card = a and ja or nein
+	if card.held_by_color then return 0, nil, 'held' end
+	if not card.is_face_down then return 0, nil, 'face up' end
+	return a and 1 or -1, card
+end
+
+-- Only called on request. Don't expose directions, card identities, or deck order.
+roundCheck = function()
+	if not started then return 'Round check | Waiting for Start.' end
+	local pres, chan = getPres(), getChan()
+	local marker = getObjectFromGUID(ELECTION_TRACKER_GUID)
+	local step = marker and math.floor((marker.getPosition().x - electionTrackerOrgPos.x) / electionTrackerMoveX + 0.5)
+	local lines = {'Round check | President ' .. (pres or 'missing') .. ' | Chancellor ' .. (chan or 'missing')
+		.. ' | Tracker ' .. (step and tostring(step) or 'missing')}
+	local function add(msg) table.insert(lines, msg) end
+	if not options.scriptedVoting then add('Scripted voting is off.') end
+	if not options.autoNotate then add('Auto notate is off. The tracker is manual.') end
+	if marker and marker.held_by_color then add('Someone is holding the tracker.') end
+	if shxBlackmailDue() then
+		add('Waiting for Blackmailer payment.')
+	elseif runoffPending() then
+		add('Failed vote. Ballots return five seconds after the tally.')
+	elseif topdeck or step == 3 then
+		add('Topdeck. Enacting the policy resets the tracker without moving the placards again.')
+	elseif votePassed then
+		add(blockDraw and 'Vote passed. Waiting for the policy and discards.' or 'Vote passed. Waiting for Draw 3.')
+	elseif disableVote then
+		add('Voting is paused.')
+	elseif options.scriptedVoting then
+		local ready, eligible, pending = 0, 0, {}
+		for _, color in ipairs(players) do
+			if playerStatus[color] <= 3 then
+				eligible = eligible + 1
+				local _, card, problem = readBallot(color)
+				if card then ready = ready + 1
+				elseif problem ~= 'no ballot out' then table.insert(pending, color .. ' ' .. problem) end
 			end
 		end
-		if pos and jaCard and neinCard and not (_G.playerStatus[playerColor] > 3) then
-			local distance = findDistance(jaCard.getPosition(), pos);
-			if distance > 8 then
-				if jaCard.is_face_down and not jaCard.held_by_color then
-					jaVote = 1
-				else
-					voteDone = false
-				end
-			end
-			distance = findDistance(neinCard.getPosition(), pos);
-			if distance > 8 then
-				if neinCard.is_face_down and not neinCard.held_by_color then
-					neinVote = -1
-				else
-					voteDone = false
-				end
-			end
+		if runoff and runoff.phase == 'manual' then
+			add('Automatic advance skipped. The ' .. (runoff.changed or 'table') .. ' moved during ballot return.')
 		end
-		votes[playerColor] = jaVote + neinVote
-		if (jaVote + neinVote) == 0 and not (_G.playerStatus[playerColor] > 3) then
-			voteDone = false
+		add(('Ballots ready %d/%d%s'):format(ready, eligible, voteWaitId and ' | Check pending' or ''))
+		if #pending > 0 then add(table.concat(pending, ', ')) end
+	end
+	if not getObjectFromGUID(DRAW_ZONE_GUID) or not getObjectFromGUID(DISCARD_ZONE_GUID) then
+		add('Missing policy draw or discard zone.')
+	else
+		local piles = getPolicyCardStatus(false)
+		local known = #piles.liberalList + #piles.fascistList + #piles.greyList
+		local expected = options.liberalCards + options.fascistCards + options.greyCards
+		add(('Policies accounted for %d/%d | Discard piles %d%s'):format(
+			known, expected, #piles.discardDeckList, policyWaitId and ' | Check pending' or ''))
+		if #piles.discardDeckList > 1 then add('Discards need to merge into one pile.') end
+		if known ~= expected then add('Check for policies outside the piles and board slots.') end
+		if #piles.liberalPlayedList + #piles.liberalNotUsedList > lastLiberalPlayed
+				or #piles.fascistPlayedList + #piles.fascistNotUsedList > lastFascistPlayed then
+			add('Unprocessed policy. Check that the tile is face up in the next open slot.')
+		end
+	end
+	return table.concat(lines, '\n')
+end
+
+function startVoteCheck()
+	if not started or not options.scriptedVoting or disableVote or votePassed or runoffPending() or shxBlackmailDue() then return end
+	local cards, eligible = {}, 0
+	votes = {}
+	for _, color in ipairs(players) do
+		votes[color] = 0
+		if playerStatus[color] <= 3 then
+			eligible = eligible + 1
+			local value, card = readBallot(color)
+			votes[color] = value
+			if card then table.insert(cards, card) end
 		end
 	end
 
-	if voteDone then
-		local ballot = {pres=getPres(),chan=getChan(),votes=votes,revote=runoffRevoting()}
+	local pres, chan
+	if #cards > 0 and #cards == eligible then pres, chan = getPres(), getChan() end
+	if pres and chan then
+		local ballot = {pres=pres,chan=chan,votes=votes,revote=runoffRevoting()}
 		runoff = nil
 		disableVote = true
-		flipVotes()
+		for _, card in ipairs(cards) do card.flip() end
 		if not shxEndElection(ballot) then publishBallot(ballot) end
 	else
-		voteNotes = getPrelimVoteString()
-		setNotes(voteNotes .. '\n\n' .. mainNotes)
+		local preliminary = getPrelimVoteString()
+		if voteNotes ~= preliminary then
+			voteNotes = preliminary
+			setNotes(voteNotes .. '\n\n' .. mainNotes)
+		end
+		-- One pending check covers a late release, a missed drop, or a voter
+		-- becoming Dead or Silenced. Stop on resolution or full withdrawal.
+		if #cards > 0 then createVoteWait() end
 	end
 end
 
@@ -2238,31 +2360,6 @@ function waitReturnVoteCardsCoroutine()
 	votePassed = false
 
 	return true
-end
-
-function flipVotes()
-	for i, playerColor in pairs(players) do
-		jaCard = getObjectFromGUID(jaCardGuids[playerColor])
-		neinCard = getObjectFromGUID(neinCardGuids[playerColor])
-		if greyPlayer(playerColor) then
-			ph = getObjectFromGUID(greyPlayerHandGuids[playerColor])
-			if ph then
-				pos = ph.getPosition()
-				pos = {x = pos['x'], y = pos['y'], z = pos['z'] - 2.26}
-			end
-		else
-			local ph = Player[playerColor].getPlayerHand()
-			if ph then
-				pos = {x = ph['pos_x'], y = ph['pos_y'], z = ph['pos_z']}
-			end
-		end
-		if pos and jaCard and neinCard and not (_G.playerStatus[playerColor] > 3) then
-			local distance = findDistance(jaCard.getPosition(), pos);
-			if distance > 8 then jaCard.flip() end
-			distance = findDistance(neinCard.getPosition(), pos);
-			if distance > 8 then neinCard.flip() end
-		end
-	end
 end
 
 function returnVoteCardsToHand()
@@ -2659,56 +2756,7 @@ function setupCoroutine()
 		end
 	end
 
-	--spawn note taker(s)
-	local params = {position = {-100, 100, -100}, sound = false}
-	if options.noteType == 1 then
-		params.type = 'Chess_Board'
-		params.scale = {1.55, 1.55, 1.55}
-	elseif options.noteType == 2 then
-		params.type = 'Go_Board'
-		params.scale = {1.45, 1.45, 1.45}
-	elseif options.noteType == 3 then
-		params.type = 'Checker_Board'
-		params.scale = {1.55, 1.55, 1.55}
-	elseif options.noteType == 4 then
-		params.type = 'reversi_board'
-		params.scale = {1.45, 1.45, 1.45}
-	elseif options.noteType == 5 then
-		params.type = 'Custom_Board'
-		params.scale = {1, 1, 1}
-	elseif options.noteType == 6 then
-		params.type = 'Custom_Model'
-		params.scale = {1.05, 1.05, 1.05}
-	elseif options.noteType > 6 then
-		params.type = 'backgammon_board'
-		params.scale = {1.8, 1.8, 1.8}
-	end
-	for _, player in pairs(players) do
-		if not greyPlayer(player) then
-			if Player[player].admin or options.noteType > 6 then
-				local notetaker = spawnObject(params)
-				if options.noteType < 7 then
-					notetaker.setLuaScript(newNoteTakerLuaScript(player, 'true', 'false', 'false', 'false', 'false', 'true'))
-				elseif options.noteType == 7 then
-					notetaker.setLuaScript(newNoteTakerLuaScript(player, 'false', 'false', 'false', 'false', 'false', 'false'))
-				elseif options.noteType == 8 then
-					notetaker.setLuaScript(newNoteTakerLuaScript(player, 'false', 'true', 'false', 'false', 'false', 'false'))
-				end
-				if options.noteType == 5 then
-					local custom = {}
-					custom.image = 'https://steamusercontent-a.akamaihd.net/ugc/486766424829587499//FDF54ECD5D1706DE0A590239E84D62CDE757FE46/'
-					notetaker.setCustomObject(custom)
-				elseif options.noteType == 6 then
-						local custom = {}
-						custom.diffuse = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492866532/6639B6E1AB511AB10D53DB91B2A47A0A63410DDF/'
-						custom.mesh = 'https://steamusercontent-a.akamaihd.net/ugc/478894184492865468/51C18F993BBDD5D1B55FE5261A625B2CE0B2FD9F/'
-						custom.type = 4
-						custom.material = 3
-						notetaker.setCustomObject(custom)
-				end
-			end
-		end
-	end
+	setupNoteTaker()
 
 	--destroy the settings pannel
 	destroyObjectByGUID(settingsPannel_guid)
@@ -4738,6 +4786,7 @@ do
         Blackmailer='a0ae64',Conspirator='a0ae65',Smuggler='a0ae66',
         Wager='a0ae67',Scavenger='a0ae68',Benefactor='a0ae69'}
     local game, dialogs = nil, {}
+    local blackmail = {}
     local gold = {1,0.86,0.55}
     local function announce(text) broadcastToAll(text,gold) end
     local function warn(color,text) smartBroadcastToColor(text,color,gold) end
@@ -4783,12 +4832,14 @@ do
     function onObjectSpawn(o) track(o) end
     function onObjectStateChange(o,oldGuid)
         track(o)
-        if not game or not oldGuid then return end
+        local state=game
+        if not state then return end
         local newGuid = o.getGUID()
-        if game.enchants[oldGuid] then
-            game.enchants[newGuid],game.enchants[oldGuid] = game.enchants[oldGuid],nil
+        if not oldGuid or oldGuid==newGuid then return end
+        for _,mapping in ipairs({state.playedBy,state.free,state.enchants}) do
+            if mapping[oldGuid] then mapping[newGuid],mapping[oldGuid] = mapping[oldGuid],nil end
         end
-        for _,bet in ipairs(game.wagers) do
+        for _,bet in ipairs(state.wagers) do
             if bet.card==oldGuid then bet.card=newGuid end
         end
     end
@@ -4825,7 +4876,8 @@ do
                     local label = release and 'Release' or 'Play'
                     if found and oldLabel and oldLabel ~= label then card.removeButton(found) found=false end
                     if not found then
-                        local tip = item.name=='Runoff' and 'Right-click for eligible Nein voters' or ''
+                        local tip = item.name=='Runoff' and 'Right-click for eligible players who downvoted' or ''
+                        if item.name=='Blackmailer' then tip='Right-click to end an active Blackmailed effect' end
                         if item.name=='Wager' then tip='Right-click if the government enacted no policy' end
                         if release then tip='Release to top of policy deck' end
                         card.createButton({label=label,click_function='shxCardClick',function_owner=Global,
@@ -4940,6 +4992,50 @@ do
     local function actingColor(color)
         if color == 'Grey' then return getGreyColor(Player[color].steam_id) end
         return color
+    end
+
+    -- A declared card can lie face down before somebody else flips it or
+    -- helps with Page 2. Keep the originating seat through that handoff.
+    function onObjectLeaveZone(zone,o)
+        if started and (zone.type=='Hand' or zone.tag=='Hand') and isBallotCard(o) then createVoteWait() end
+        local state=game
+        if not state then return end
+        if not started or o.tag~='Card' or o.getGMNotes()~='Ability' then return end
+        local owner
+        if zone.type=='Hand' or zone.tag=='Hand' then
+            owner=zone.getValue()
+        else
+            for color,guid in pairs(greyPlayerHandGuids or {}) do
+                if guid==zone.getGUID() then owner=color break end
+            end
+        end
+        if owner and inTable(players,owner) then
+            local guid=o.getGUID()
+            state.playedBy[guid]=state.free[guid] or owner
+        end
+    end
+
+    function onPlayerAction(player,action,targets)
+        if game and started and action==Player.Action.FlipOver then
+            local color=actingColor(player.color)
+            if not seat(color) then return end
+            for _,o in ipairs(targets) do
+                if o.tag=='Card' and o.is_face_down and o.getGMNotes()=='Ability' and not privateZone(o) then
+                    local guid=o.getGUID()
+                    game.playedBy[guid]=game.free[guid] or game.playedBy[guid] or color
+                end
+            end
+        end
+    end
+
+    function onObjectEnterContainer(_,o)
+        -- The last discard can merge straight into a deck, losing its script.
+        if started and isPolicyCard(o) then createPolicyCardWait() end
+        if game and o.tag=='Card' then
+            local guid=o.getGUID()
+            game.playedBy[guid],game.free[guid]=nil,nil
+            blackmail.stored(guid)
+        end
     end
 
     function shxMyPactmakerDraws(color)
@@ -5080,11 +5176,15 @@ do
     end
 
     local function rememberFree(color,card)
+        local state=game
+        if not state then return end
         local user = seat(color)
+        if not user then return end
         local shared = receiptSeat(user,color)
         local text = 'Free  •  ' .. plainTitle(card.getName())
-        game.free[card.getGUID()] = color
-        table.insert(game.receipts,{id=user.steam_id,seat=shared,text=text})
+        local guid=card.getGUID()
+        state.free[guid],state.playedBy[guid] = color,color
+        table.insert(state.receipts,{id=user.steam_id,seat=shared,text=text})
         if not shared then user.print(text) end
     end
 
@@ -5154,10 +5254,10 @@ do
         end
     end
 
-    local function showDemand(p)
+    local function showDemand(p,summary)
         local color,user = p.other,seat(p.other)
         if not user then return end
-        local text = 'Blackmailer  •  ' .. p.actor .. ' demands ' .. p.demand
+        local text = 'Blackmailer  •  ' .. (summary or (p.actor .. ' demands ' .. p.demand))
         if receiptSeat(user,color) then
             if Turns.turn_color~=color then return end
             -- Hotseat renders XML as the original local seat, even after
@@ -5170,6 +5270,9 @@ do
                     table.insert(localColors,other)
                 end
             end
+            -- The Hotseat HUD can stay bound to the host's initial Grey
+            -- spectator view. Include only this shared host, never all Grey.
+            if user.host then table.insert(localColors,'Host') end
             noticeSeat = color
             UI.setAttribute('shxDemand','visibility',table.concat(localColors,'|'))
             UI.setValue('shxDemand',text)
@@ -5211,18 +5314,19 @@ do
     end
 
     local function opposite(demand,vote)
-        return (demand=='Ja' and vote==-1) or (demand=='Nein' and vote==1)
+        return (demand=='Upvote' and vote==-1) or (demand=='Downvote' and vote==1)
     end
 
     function shxEndElection(ballot)
         if not game or game.ballot then return shxBlackmailDue() end
         clearDemand()
+        if ballot and ballot.votes then blackmail.revealed(ballot) end
         game.deaths = {}
         game.election = game.election + 1
         for i=#game.pending,1,-1 do
             local p = game.pending[i]
             if p.kind=='Blackmailer' and p.stage=='waiting' and ballot and ballot.votes
-                and opposite(p.demand,ballot.votes[p.other]) and currentRequest(p) then
+                and opposite(p.demand,ballot.votes[p.other]) and currentRequest(p) and #unused(p.other)>0 then
                 p.demand,p.stage = nil,'pay'
             elseif p.kind=='Blackmailer' or p.kind=='Smuggler' then
                 table.remove(game.pending,i)
@@ -5289,7 +5393,7 @@ do
             end
         end
         local prize = p.prizes[color]
-        if prize.items then
+        if prize.items and #prize.items==n then
             local complete = true
             for _,item in ipairs(prize.items) do if not byId[item.guid] then complete=false end end
             if complete then return prize.items end
@@ -5322,6 +5426,355 @@ do
     local function sameSeat(color,id)
         local user = seat(color)
         return user and user.steam_id == id
+    end
+
+    -- Blackmailed is independent of the one-ballot payment queue. No hand is
+    -- read, held or moved by this effect. A copy may have its own three rounds.
+    do
+        local panelID = 'a0af10'
+        local requested,attached = {},{}
+        local effects,history={},{}
+        function blackmail.reset(state)
+            effects,history=state.blackmails,state.blackmailLog
+            requested,attached={},{}
+        end
+
+        function blackmail.threeRounds()
+            local panel=getObjectFromGUID(panelID)
+            if panel then return panel.call('galleryVersion',{id='blackmailer'})=='blackmailer' end
+            -- Fixed decks and pre-album saves have their rule on the reference.
+            local ref=getObjectFromGUID(refs.Blackmailer)
+            return ref and ref.getDescription and plainTitle(ref.getDescription()):find('Blackmailed',1,true)
+        end
+
+        local function authorized(user)
+            return user and (user.host or user.admin)
+        end
+
+        local function matches(p)
+            return sameSeat(p.actor,p.actorID) and sameSeat(p.other,p.otherID)
+        end
+
+        local function active(p)
+            for _,effect in ipairs(effects) do if effect==p then return true end end
+            return false
+        end
+
+        local function privateNotice(color)
+            if not canRead(color) then return end
+            local lines,first={},nil
+            for _,p in ipairs(effects) do
+                if p.other==color and p.demand and matches(p) then
+                    first=first or p
+                    table.insert(lines,p.actor..' demands '..p.demand)
+                end
+            end
+            if first then showDemand(first,table.concat(lines,'   /   ')) return true end
+        end
+
+        local function offer(p,manual)
+            local color=p.actor
+            if p.voted or p.demand or not matches(p) or not canRead(color) then return end
+            if not manual and (dialogs[color] or requested[p] or findRequest(color)) then return end
+            local round=p.round
+            ask(color,'Blackmailer  •  '..p.other..'  •  '..round..' / 3',{'Upvote','Downvote'},function(demand)
+                if not active(p) or p.round~=round or p.demand or p.voted
+                    or not matches(p) or not canRead(color) then return end
+                p.demand=demand
+                privateNotice(p.other)
+                -- Mimic can give one caster more than one active target.
+                -- Ask one at a time, including on a shared Hotseat screen.
+                for _,other in ipairs(effects) do
+                    if other.actor==color and offer(other) then break end
+                end
+            end)
+            requested[p]=dialogs[color]
+            return true
+        end
+
+        local function dismiss(p)
+            if requested[p] and dialogs[p.actor]==requested[p] then dialogs[p.actor]=nil end
+            requested[p]=nil
+        end
+
+        function blackmail.reply(color)
+            for _,p in ipairs(effects) do
+                if p.actor==color and offer(p,true) then return true end
+            end
+            return privateNotice(color)
+        end
+
+        local function markerButton(p,o)
+            local label=p.round..' / 3'
+            if attached[p]==label then return end
+            local button={label=label,click_function='shxBlackmailedClick',function_owner=Global,
+                position={0,0.71,1.34},scale={0.54,0.54,0.54},width=610,height=166,font_size=128,
+                font_color=gold,color={0.11,0.05,0.16,1},
+                tooltip=p.actor..' → '..p.other..'   •   Repeat demand / Right-click to end Blackmail'}
+            for _,b in ipairs(o.getButtons() or {}) do
+                if b.click_function=='shxBlackmailedClick' then button.index=b.index break end
+            end
+            if button.index then o.editButton(button) else o.createButton(button) end
+            attached[p]=label
+        end
+
+        local function placeMarker(p)
+            local dest=destination(p.other)
+            if not dest then return end
+            local rot={0,dest.rotation[2],0}
+            local deck=getDeckFromZoneByGUID(EFFECTSPILE_ZONE_GUID)
+            local marker=nil
+            if deck then
+                for _,row in ipairs(deck.getObjects()) do
+                    if plainTitle(row.name)=='Blackmailed' then
+                        marker=deck.takeObject({index=row.index,position=dest.position,rotation=rot,smooth=false})
+                        break
+                    end
+                end
+            end
+            -- Mimic and the tool still work when the physical copy is already out.
+            if not marker then
+                local panel=getObjectFromGUID(panelID)
+                local original=getObjectFromGUID('a0af64')
+                local raw=panel and panel.call('galleryPiece',{id='blackmailed'})
+                if not raw and original then raw=original.getJSON() end
+                if not raw then return end
+                local data=JSON.decode(raw)
+                if plainTitle(data.Nickname)~='Blackmailed' then return end
+                data.GUID,data.Locked,data.GMNotes=nil,false,'Blackmailed copy'
+                marker=spawnObjectJSON({json=JSON.encode(data),position=dest.position,rotation=rot,sound=false})
+                p.copy=true
+            end
+            if marker then p.marker=marker.getGUID() end
+        end
+
+        local function remove(p,stored)
+            for i,entry in ipairs(effects) do
+                if entry==p then
+                    table.remove(effects,i)
+                    dismiss(p)
+                    attached[p]=nil
+                    clearDemand(p.other)
+                    local marker=nil
+                    if not stored and p.marker then marker=getObjectFromGUID(p.marker) end
+                    if marker and plainTitle(marker.getName())=='Blackmailed' then
+                        for _,b in ipairs(marker.getButtons() or {}) do
+                            if b.click_function=='shxBlackmailedClick' then marker.removeButton(b.index) end
+                        end
+                        local deck=getDeckFromZoneByGUID(EFFECTSPILE_ZONE_GUID)
+                        if p.copy then marker.destruct()
+                        elseif deck and not marker.held_by_color then deck.putObject(marker,deck.getQuantity()) end
+                    end
+                    return true
+                end
+            end
+        end
+
+        function blackmail.stored(guid)
+            for _,p in ipairs(effects) do
+                if p.marker==guid then return remove(p,true) end
+            end
+        end
+
+        local function mayEnd(user,p)
+            return authorized(user) or user and actingColor(user.color)==p.actor and user.steam_id==p.actorID
+        end
+
+        local function finish(user,p)
+            if mayEnd(user,p) and remove(p) then
+                announce(user.color..' ended Blackmail on '..p.other..'.')
+            end
+        end
+
+        function shxBlackmailedClick(card,color,alt)
+            if not game then return end
+            local user=Player[color]
+            for _,p in ipairs(effects) do
+                if p.marker==card.getGUID() then
+                    if alt then return finish(user,p) end
+                    local who=actingColor(color)
+                    if who==p.other then return privateNotice(who) end
+                    if who==p.actor and canRead(who) and matches(p) then
+                        if p.demand then privateNotice(p.other) else offer(p,true) end
+                    end
+                    return
+                end
+            end
+        end
+
+        function blackmail.endMenu(color)
+            local user=Player[color]
+            if not user or not game then return end
+            local items,labels={},{}
+            for _,p in ipairs(effects) do
+                if mayEnd(user,p) then
+                    table.insert(items,p)
+                    table.insert(labels,p.actor..' → '..p.other..'   •   '..p.round..' / 3')
+                end
+            end
+            if #items==0 then return user.broadcast('No Blackmail you can end.',gold) end
+            local id=user.steam_id
+            user.showOptionsDialog('End Blackmail',labels,1,function(_,i)
+                local now=Player[color]
+                if now and now.steam_id==id and items[i] then finish(now,items[i]) end
+            end)
+        end
+
+        function blackmail.begin(actor,helper)
+            local state=game
+            if not state then return end
+            local id=seat(actor).steam_id
+            local targets,ids={},{}
+            for _,color in ipairs(seats(actor)) do
+                if (playerStatus[color] or 1)<5 then
+                    table.insert(targets,color)
+                    ids[color]=seat(color).steam_id
+                end
+            end
+            if #targets==0 then return warn(helper,'No other active player.') end
+            ask(helper,'Blackmailer  •  '..actor..'  →',targets,function(other)
+                local current=game
+                if not current then return end
+                if current~=state or not sameSeat(actor,id) or not sameSeat(other,ids[other])
+                    or (playerStatus[other] or 1)>=5 or not blackmail.threeRounds() then return end
+                for _,p in ipairs(effects) do
+                    if p.actor==actor and p.other==other then
+                        if not matches(p) then return warn(helper,'End the previous Blackmail first.') end
+                        if p.demand then privateNotice(other) else offer(p,true) end
+                        return
+                    end
+                end
+                current.blackmailSeq=current.blackmailSeq+1
+                local p={id=current.blackmailSeq,actor=actor,other=other,round=1,actorID=id,otherID=ids[other]}
+                placeMarker(p)
+                table.insert(effects,p)
+                announce(actor..' played Blackmailer on '..other..'.')
+                if not p.marker then warn(helper,'Place Blackmailed by hand. Right-click Blackmailer to end it.') end
+                offer(p)
+            end)
+        end
+
+        -- Save only the instruction and the matching completed ballot for a
+        -- dispute. The moderator's picker never lists unresolved demands.
+        local function record(p,ballot)
+            table.insert(history,{actor=p.actor,other=p.other,demand=p.demand,round=p.round,
+                pres=ballot and ballot.pres,chan=ballot and ballot.chan,revote=ballot and ballot.revote,
+                vote=ballot and ballot.votes[p.other]})
+        end
+
+        function blackmail.revealed(ballot)
+            local state=game
+            if not state then return end
+            for _,p in ipairs(effects) do
+                if p.demand and matches(p) then record(p,ballot) end
+                p.voted=true
+                dismiss(p)
+            end
+            for _,p in ipairs(state.pending) do
+                if p.kind=='Blackmailer' and p.stage=='waiting' and currentRequest(p) then record(p,ballot) end
+            end
+            state.blackmailPres=#effects>0 and ballot.pres or nil
+        end
+
+        function blackmail.revealMenu(color)
+            local user=Player[color]
+            if not user or not game then return end
+            if not authorized(user) then return user.broadcast('Host or promoted players only.',gold) end
+            local labels,results={},{}
+            for i=#history,1,-1 do
+                local row=history[i]
+                local label='#'..i..'  '..row.actor..' → '..row.other
+                if row.round then label=label..'  •  '..row.round..'/3' end
+                if row.pres and row.chan then label=label..'  •  '..row.pres..' / '..row.chan end
+                if row.revote then label=label..' (Runoff)' end
+                table.insert(labels,label)
+                table.insert(results,row)
+            end
+            if #labels==0 then return user.broadcast('No completed Blackmail votes.',gold) end
+            local state,id=game,user.steam_id
+            user.showOptionsDialog('Reveal Blackmails  •  Show one vote to the table',labels,1,function(_,i)
+                local now,row=Player[color],results[i]
+                if game~=state or not row or not authorized(now) or now.steam_id~=id then return end
+                local vote=({[1]='Upvote',[-1]='Downvote',[0]='No vote'})[row.vote] or 'Not recorded'
+                announce('Blackmailer '..labels[i]..'  •  Demand: '..row.demand..'  •  Vote: '..vote)
+            end)
+        end
+
+        function shxAdvanceBlackmails()
+            if not game or topdeck then return end -- a failed election and its topdeck are one round
+            game.blackmailPres=nil
+            clearDemand()
+            for i=#effects,1,-1 do
+                local p=effects[i]
+                dismiss(p)
+                if p.demand and not p.voted and not options.scriptedVoting then record(p) end
+                if p.round>=3 then
+                    remove(p)
+                else
+                    p.round,p.demand,p.voted=p.round+1,nil,nil
+                end
+            end
+            for _,p in ipairs(effects) do offer(p) end
+        end
+
+        -- A late Runoff can undo the automatic placard advance. The replacement
+        -- ballot belongs to the original round, including the final one.
+        function shxBlackmailSnapshot()
+            if game and #effects>0 then return JSON.decode(JSON.encode(effects)) end
+        end
+
+        function shxRestoreBlackmails(snapshot)
+            if not game or not snapshot then return end
+            for _,old in ipairs(snapshot) do
+                local found=nil
+                for _,p in ipairs(effects) do
+                    if old.id==p.id then
+                        dismiss(p)
+                        p.round,p.demand,p.voted=old.round,old.demand,old.voted
+                        found=p
+                        break
+                    end
+                end
+                if not found and old.round==3 then
+                    old.marker,old.copy=nil,nil
+                    placeMarker(old)
+                    table.insert(effects,old)
+                    found=old
+                end
+                if found then privateNotice(found.other) end
+            end
+        end
+
+        function blackmail.maintain()
+            for i=#effects,1,-1 do
+                local p=effects[i]
+                local o=p.marker and getObjectFromGUID(p.marker)
+                if p.marker and not o then
+                    remove(p,true)
+                else
+                    if o then markerButton(p,o) end
+                    if not matches(p) then
+                        dismiss(p)
+                        clearDemand(p.other)
+                    elseif not receiptSeat(seat(p.actor),p.actor) then
+                        offer(p)
+                    end
+                end
+            end
+        end
+
+        function blackmail.handoff(turn)
+            if not turn or not seat(turn) or not receiptSeat(seat(turn),turn) then return end
+            local state=game
+            Wait.time(function()
+                if game==state and Turns.turn_color==turn then
+                    privateNotice(turn)
+                    for _,p in ipairs(effects) do
+                        if p.actor==turn then offer(p) end
+                    end
+                end
+            end,0.7)
+        end
     end
 
     local function publicAbility(o)
@@ -5387,8 +5840,16 @@ do
     end
 
     function shxPresidentMoved(color)
-        if not game or not color then return end
-        for _,bet in ipairs(game.wagers) do
+        local state=game
+        if not state then return end
+        if not color then return end
+        if #state.blackmails>0 and state.blackmailPres and state.blackmailPres~=color then
+            return shxNextGovernment()
+        end
+        for _,pres in pairs(state.nextUnpopular) do
+            if pres~=color then return shxNextGovernment() end
+        end
+        for _,bet in ipairs(state.wagers) do
             if bet.voted and bet.pres~=color then return shxNoPolicy() end
         end
     end
@@ -5474,8 +5935,17 @@ do
     end
 
     function shxNextGovernment()
-        if not game then return end
+        local state=game
+        if not state then return end
+        shxAdvanceBlackmails()
         expirePenalties()
+        -- Losing the bet is public when the policy lands, but the restriction
+        -- and its separate marker start only when the next round begins.
+        for color in pairs(state.nextUnpopular) do
+            state.unpopular[color]={guid=unpopularCopy(color)}
+            announce(color..' gained Unpopular from Wager.')
+        end
+        state.nextUnpopular={}
         shxNoPolicy()
     end
 
@@ -5528,7 +5998,7 @@ do
         if prize.owed then return deliver(abilityDeck()) end
         local items = sampleAbilities(p,color,2)
         if not items then return warn(color,'Need two available abilities. Use Reply to retry.') end
-        chooseItem(color,'Wager  •  Place one free',items,function(chosen)
+        chooseItem(color,'You won your wager. Pick a free card.',items,function(chosen)
             if not canRead(color) or not currentRequest(p) or prize.owed then return end
             local deck = abilityDeck()
             local lastPair = deck and deck.getQuantity()==2
@@ -5576,10 +6046,7 @@ do
                 announce(color..' won Wager.')
                 table.insert(game.wins,bet)
             else
-                local old = game.unpopular[color]
-                local guid = old and old.guid or unpopularCopy(color)
-                game.unpopular[color]={guid=guid}
-                announce(color..' gained Unpopular.')
+                game.nextUnpopular[color]=bet.pres
             end
         end
         if #game.wins>0 then payWinners() end
@@ -5687,9 +6154,18 @@ do
         return card.positionToWorld({0,0.15,-2.25}),true
     end
 
+    local function canEnchant(actor,card)
+        local state=game
+        if not state then return false end
+        if not publicAbility(card) then return false end
+        local guid=card.getGUID()
+        -- Manually staged cards with no known player stay a table ruling.
+        return (state.free[guid] or state.playedBy[guid])~=actor and not enchanted(card)
+    end
+
     local function equip(actor,helper,item)
         local card = getObjectFromGUID(item.guid)
-        if not publicAbility(card) or plainTitle(card.getName())~=item.title or enchanted(card) then
+        if not canEnchant(actor,card) or plainTitle(card.getName())~=item.title then
             return warn(helper,'Check the revealed ability and its enchantment.')
         end
         local deck=getDeckFromZoneByGUID(EFFECTSPILE_ZONE_GUID)
@@ -5714,7 +6190,7 @@ do
     local function startBenefactor(actor,helper,source)
         local id,items,seen = seat(actor).steam_id,{},{}
         for _,o in ipairs(getObjects()) do
-            if publicAbility(o) and o~=source and not enchanted(o) then
+            if o~=source and canEnchant(actor,o) then
                 local name=plainTitle(o.getName())
                 if source or name~='Benefactor' then
                     seen[name]=(seen[name] or 0)+1
@@ -5722,14 +6198,20 @@ do
                 end
             end
         end
-        if #items==0 then return warn(helper,'Reveal an unenchanted ability first.') end
+        if #items==0 then return warn(helper,"No unenchanted ability from another player.") end
         for _,item in ipairs(items) do
             if seen[item.name]>1 then item.name=item.name..' ('..item.guid..')' end
         end
         table.sort(items,function(a,b) return a.name<b.name end)
-        chooseItem(helper,'Benefactor  •  Revealed ability',items,function(item)
+        chooseItem(helper,"Benefactor  •  Another player's ability",items,function(item)
             if sameSeat(actor,id) and not shxBlackmailDue() then equip(actor,helper,item) end
         end)
+    end
+
+    local function conspiratorDraw(p,color)
+        -- The empty-hand fallback belongs to the lone betrayer only.
+        local n = p.answers[p.actor]=='Cooperate' and p.answers[p.other]=='Cooperate' and 2 or 3
+        return sampleAbilities(p,color,n),n
     end
 
     local function reward(p,color)
@@ -5738,8 +6220,9 @@ do
         local items = prize.from and unused(prize.from) or {}
         if #items == 0 then
             prize.from = nil
-            items = sampleAbilities(p,color,3)
-            if not items then return warn(color,'Need three available abilities. Use Reply to retry.') end
+            local count
+            items,count = conspiratorDraw(p,color)
+            if not items then return warn(color,'Need '..count..' available abilities. Use Reply to retry.') end
         end
         local title = prize.from and ('Conspirator  •  Take from ' .. prize.from) or 'Conspirator  •  Keep one free'
         chooseItem(color,title,items,function(item)
@@ -5762,8 +6245,8 @@ do
         p.stage,p.prizes = 'reward',{}
         if first == second then
             p.prizes[a],p.prizes[b] = {},{}
-            sampleAbilities(p,a,3)
-            sampleAbilities(p,b,3)
+            conspiratorDraw(p,a)
+            conspiratorDraw(p,b)
         else
             local winner = first == 'Betray' and a or b
             p.prizes[winner] = {from=winner==a and b or a}
@@ -5785,9 +6268,9 @@ do
         elseif stage == 'stash' then
             return showStash(p,color)
         elseif stage == 'vote' and color == p.actor then
-            ask(color,'Blackmailer  •  Demand from ' .. p.other,{'Ja','Nein'},function(demand)
+            ask(color,'Blackmailer  •  Demand from ' .. p.other,{'Upvote','Downvote'},function(demand)
                 if not valid() then return end
-                if not voter(p.other) or #unused(p.other)==0 or not runoffBeforeVoting() then
+                if not voter(p.other) or not runoffBeforeVoting() then
                     finishRequest(p)
                     return warn(color,'The target or election changed.')
                 end
@@ -5837,7 +6320,10 @@ do
             return offerChoice(due,color)
         end
         local p = findRequest(color)
-        if not p then return warn(color,'No pending choice.') end
+        if not p then
+            if not cancel and blackmail.reply(color) then return end
+            return warn(color,'No pending choice.')
+        end
         if not currentRequest(p) then
             if p.kind=='Blackmailer' then clearDemand(p.other) end
             finishRequest(p)
@@ -5867,7 +6353,7 @@ do
         if not blackmail and not allPolicyCardsKnown() then return warn(helper,'Finish the current policies first.') end
         local candidates = {}
         for _,color in ipairs(seats(actor)) do
-            if not blackmail or (voter(color) and #unused(color)>0) then candidates[#candidates+1] = color end
+            if not blackmail or voter(color) then candidates[#candidates+1] = color end
         end
         if #candidates == 0 then return warn(helper,'No eligible target.') end
         ask(helper,name .. '  •  ' .. actor .. '  →',candidates,function(other)
@@ -6051,6 +6537,7 @@ do
     local lastTurn = nil
     maintain = function()
         if not game then return end
+        if #game.blackmails>0 then blackmail.maintain() end
         if started and getObjectFromGUID('a0ae67') then
             checkDeaths()
             if #game.wins>0 then payWinners() end
@@ -6081,6 +6568,7 @@ do
         if turn ~= lastTurn then
             clearDemand()
             lastTurn = turn
+            if #game.blackmails>0 then blackmail.handoff(turn) end
             local p = turn and findRequest(turn)
             if p and seat(turn) and receiptSeat(seat(turn),turn) then
                 local stage = p.stage
@@ -6103,6 +6591,8 @@ do
             startScavenger(actor,helper)
         elseif name == 'Benefactor' then
             startBenefactor(actor,helper,card)
+        elseif name == 'Blackmailer' and blackmail.threeRounds() then
+            blackmail.begin(actor,helper)
         elseif name == 'Blackmailer' or name == 'Conspirator' then
             beginPair(name,actor,helper)
         elseif name == 'Smuggler' then
@@ -6121,7 +6611,7 @@ do
             local list,reason = runoffTargets()
             if #list == 0 then return warn(helper,reason) end
             local ticket = runoff
-            ask(helper,'Runoff  •  Chancellor',list,function(target)
+            ask(helper,'Runoff  •  Target Chancellor',list,function(target)
                 if ticket ~= runoff or not seat(actor) or seat(actor).steam_id ~= id then return end
                 local ok,problem = runoffResolve(target)
                 if ok then announce(actor .. ' played Runoff. Chancellor: ' .. target .. '.')
@@ -6141,6 +6631,7 @@ do
         local entry = visible[card.getGUID()]
         if not entry or not faceUp(card) then return end
         if alt and entry.name == 'Runoff' then return showRunoffChoices(color) end
+        if alt and entry.name == 'Blackmailer' then return blackmail.endMenu(color) end
         if alt and entry.name == 'Wager' then
             if shxBlackmailDue() then return warn(color,'Settle Blackmailer first.') end
             for _,bet in ipairs(game.wagers) do
@@ -6153,6 +6644,8 @@ do
     end
 
     function shxToolAbility(args)
+        if args.name=='Reveal Blackmails' then return blackmail.revealMenu(args.helper) end
+        if args.name=='End Blackmail' then return blackmail.endMenu(args.helper) end
         local name,helper = args.name,actingColor(args.helper)
         if not helper or not game then return end
         if not started then return warn(helper,'Start a game first.') end
@@ -6191,23 +6684,35 @@ do
         if name == 'Pactmaker' then ref.addContextMenuItem('My draws',shxMyPactmakerDraws) end
     end
 
+    function shxBindReference(args)
+        local ref=refs[args.name] and getObjectFromGUID(refs[args.name])
+        if ref then bindReference(args.name,ref) end
+    end
+
     function setupAbilityPlays(saved)
         saved = saved or {}
         game = {receipts=saved.receipts or {},free=saved.free or {},pending=saved.pending or {},
             wagers=saved.wagers or {},wins=saved.wins or {},unpopular=saved.unpopular or {},
+            nextUnpopular=saved.nextUnpopular or {},playedBy=saved.playedBy or {},
             deaths=saved.deaths or {},deathSeq=saved.deathSeq or 0,wasDead=saved.wasDead or {},enchants=saved.enchants or {},
+            blackmails=saved.blackmails or {},blackmailLog=saved.blackmailLog or {},
+            blackmailSeq=saved.blackmailSeq or 0,blackmailPres=saved.blackmailPres,
             stash=saved.stash,election=saved.election or 0,ballot=saved.ballot}
         if game.ballot then
             disableVote,votePassed,blockDraw = true,false,false
         else
             -- A v3 midgame save can contain an unanswered pre-vote choice.
             for _,p in ipairs(game.pending) do
-                if p.kind=='Blackmailer' and p.demand then p.stage='waiting' end
+                if p.kind=='Blackmailer' and p.demand then
+                    if p.demand=='Ja' then p.demand='Upvote' elseif p.demand=='Nein' then p.demand='Downvote' end
+                    p.stage='waiting'
+                end
             end
         end
         clearDemand()
         lastTurn = nil
         dialogs, visible = {}, {}
+        blackmail.reset(game)
         for name,guid in pairs(refs) do
             local ref = getObjectFromGUID(guid)
             if ref then bindReference(name,ref) end
@@ -6304,7 +6809,7 @@ function noteTakerOnLoad(saveString)
 		end
 	end
 
-	if playerNoteTaker and not (playerNoteTaker == '') then
+	if sharedHistory or (playerNoteTaker and playerNoteTaker ~= '') then
 		if forceMenu then
 			forceMenu = false
 			if sharedHistory then
@@ -6701,6 +7206,8 @@ function setupBoard(selfIn)
 		selfIn = selfIn[1]
 	end
 	local playerNT = selfIn.getVar('playerNoteTaker')
+	-- An unassigned board sits at White without granting that seat control.
+	if playerNT == '' then playerNT = 'White' end
 	if colorMatch then selfIn.setColorTint(stringColorToRGBExtra(playerNT)) end
 	forceObjectToPlayer(selfIn, playerNT, {forward = giveForward, right = rightOffset[playerNT], up = 0, forceHeight = giveHeight}, {x = rotZ, y = 180 - rotZ, z = 0})
 	selfIn.setLock(true)
@@ -7201,7 +7708,7 @@ function initCommon(selfIn)
 	buttonParam.click_function = 'autoButton'
 	buttonParam.label = 'Auto Gov'
 	buttonParam.height = 700 * buttonScale
-	if Player[selfIn.getVar('playerNoteTaker')].admin or selfIn.name ~= 'backgammon_board' then
+	if selfIn.name ~= 'backgammon_board' or Player[selfIn.getVar('playerNoteTaker')].admin then
 		buttonParam.width = 1800 * buttonScale
 		buttonParam.position = {posXscale * -2, posY, (-5.25 * posZscale) + posZoffsetCenterButtons}
 		selfIn.createButton(buttonParam)
@@ -8417,37 +8924,29 @@ function findDistance(posA, posB)
 						  (posA["z"] - posB["z"])^2)
 end
 
-function closestPlayer(objectIn, playerListIn, maxIn)
-	local playerColorOut = nil
-	local pos = nil
+function seatHandPosition(color)
+	if greyPlayer(color) then
+		local hand = getObjectFromGUID(greyPlayerHandGuids[color])
+		if not hand then return end
+		local pos = hand.getPosition()
+		return {x = pos.x, y = pos.y, z = pos.z - 2.26}
+	end
+	local hand = Player[color].getPlayerHand()
+	if hand then return {x = hand.pos_x, y = hand.pos_y, z = hand.pos_z} end
+end
 
-	local lastDistance = maxIn
-	if objectIn then
-		local tempPos = objectIn.getPosition()
-		for i, playerColor in ipairs(playerListIn) do
-			if greyPlayer(playerColor) then
-				ph = getObjectFromGUID(greyPlayerHandGuids[playerColor])
-				if ph then
-					pos = ph.getPosition()
-					pos = {x = pos["x"], y = pos["y"], z = pos["z"] - 2.26}
-				end
-			else
-				local ph = Player[playerColor].getPlayerHand()
-				if ph then
-					pos = {x = ph["pos_x"], y = ph["pos_y"], z = ph["pos_z"]}
-				end
-			end
-			if pos then
-				local distance = findDistance(tempPos, pos);
-				if distance < lastDistance then
-					lastDistance = distance
-					playerColorOut = playerColor
-				end
-			end
+function closestPlayer(objectIn, playerListIn, maxIn)
+	if not objectIn then return end
+	local point = objectIn.getPosition()
+	local closest
+	for _, color in ipairs(playerListIn) do
+		local pos = seatHandPosition(color)
+		if pos then
+			local distance = findDistance(point, pos)
+			if distance < maxIn then closest, maxIn = color, distance end
 		end
 	end
-
-	return playerColorOut
+	return closest
 end
 
 function sleep(numSeconds)

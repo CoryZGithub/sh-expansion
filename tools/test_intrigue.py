@@ -151,16 +151,16 @@ class IntrigueTests(unittest.TestCase):
             local copy=cardObject('dupe','Blackmailer')
             onObjectSpawn(copy) tick()
             assert(button.dupe=='Play')
-            play(copy) answer('White','Brown') answer('White','Ja')
-            assert(private.Brown:find('Ja') and not dialog.Brown)
+            play(copy) answer('White','Brown') answer('White','Upvote')
+            assert(private.Brown:find('Upvote') and not dialog.Brown)
         """)
 
-    def test_blackmailer_excludes_nonvoters_and_empty_hands(self):
+    def test_blackmailer_excludes_nonvoters_but_allows_empty_hands(self):
         self.vm.execute("""
             clearHand('Brown') playerStatus.Red=4 playerStatus.Green=5
             objects.JYellow.owner=nil playerStatus.Orange=3
             play(black)
-            assert(#dialog.White.choices==1 and dialog.White.choices[1]=='Orange')
+            assert(#dialog.White.choices==2 and dialog.White.choices[1]=='Brown' and dialog.White.choices[2]=='Orange')
             votePassed=true answer('White','Orange')
             assert(not pending() and not dialog.White)
             play(black) assert(not dialog.White and #public==0)
@@ -170,15 +170,15 @@ class IntrigueTests(unittest.TestCase):
         self.vm.execute("""
             tool('Blackmailer','Green') answer('Green','White') answer('Green','Brown')
             assert(not dialog.Brown and not dialog.Green)
-            answer('White','Nein')
+            answer('White','Downvote')
             assert(#public==1 and public[1]=='White played Blackmailer on Brown.')
-            assert(private.Brown:find('Nein') and not private.Green and not dialog.Brown)
+            assert(private.Brown:find('Downvote') and not private.Green and not dialog.Brown)
             assert(objects.JBrown.owner and objects.NBrown.owner and votesStarted==0)
             vote('JJJJNN')
             assert(not objects.JBrown.is_face_down and shxBlackmailDue() and not votePassed)
             assert(not dialog.Green and not dialog.White and not private.Green)
             assert(#dialog.Brown.choices==2 and dialog.Brown.choices[2]:find('Trader'))
-            assert(not table.concat(public):find('Nein') and not table.concat(public):find('Trader'))
+            assert(not table.concat(public):find('Downvote') and not table.concat(public):find('Trader'))
             answer('Brown',2)
             assert(not pending() and not objects.BBrown.owner and objects.BBrown.is_face_down)
             assert(objects.ABrown.owner=='Brown' and savedAbilityPlays().free.BBrown=='White')
@@ -187,7 +187,7 @@ class IntrigueTests(unittest.TestCase):
         """)
 
     def test_both_matching_ballots_skip_payment_without_moving_ballots(self):
-        for demand, ballot in [('Ja', 'JJJNNN'), ('Nein', 'JNJJJJ')]:
+        for demand, ballot in [('Upvote', 'JJJNNN'), ('Downvote', 'JNJJJJ')]:
             with self.subTest(demand=demand):
                 self.setUp()
                 self.vm.execute(f"""
@@ -202,7 +202,7 @@ class IntrigueTests(unittest.TestCase):
 
     def test_incomplete_vote_does_not_prompt_and_only_the_final_ballot_counts(self):
         self.vm.execute("""
-            play(black) answer('White','Brown') answer('White','Ja')
+            play(black) answer('White','Brown') answer('White','Upvote')
             objects.NBrown.out,objects.NBrown.is_face_down=true,true
             startVoteCheck()
             assert(pending().stage=='waiting' and not dialog.Brown and voteNotebook=='')
@@ -213,7 +213,7 @@ class IntrigueTests(unittest.TestCase):
 
     def test_payment_precedes_runoff_and_the_revote_never_charges_twice(self):
         self.vm.execute("""
-            play(black) answer('White','Red') answer('White','Ja')
+            play(black) answer('White','Red') answer('White','Upvote')
             vote('JJNNNN')
             assert(not objects.NRed.is_face_down and dialog.Red and shxBlackmailDue())
             assert(not runoffPending() and not runoffBeforeVoting() and not runoffResolve('Red'))
@@ -234,7 +234,7 @@ class IntrigueTests(unittest.TestCase):
         self.vm.execute("""
             clearHand('Brown')
             inHand('Brown','decide','Decider')
-            play(black) answer('White','Brown') answer('White','Nein')
+            play(black) answer('White','Brown') answer('White','Downvote')
             vote('JJJNNN')
             assert(shxBlackmailDue() and #dialog.Brown.choices==1 and dialog.Brown.choices[1]:find('Decider'))
             assert(not votePassed and not runoffPending() and tracker==0)
@@ -246,7 +246,7 @@ class IntrigueTests(unittest.TestCase):
         """)
 
     def test_unanimous_vote_is_held_until_payment_then_released_once(self):
-        for demand, ballot in [('Ja', 'NNNNNN'), ('Nein', 'JJJJJJ')]:
+        for demand, ballot in [('Upvote', 'NNNNNN'), ('Downvote', 'JJJJJJ')]:
             with self.subTest(ballot=ballot):
                 self.setUp()
                 self.vm.execute(f"""
@@ -266,7 +266,7 @@ class IntrigueTests(unittest.TestCase):
 
     def test_moved_free_ability_only_appears_in_the_current_hand(self):
         self.vm.execute("""
-            play(black) answer('White','Brown') answer('White','Ja')
+            play(black) answer('White','Brown') answer('White','Upvote')
             vote('JNNNNN') answer('Brown',1) fire(5)
             local gift=objects.ABrown
             assert(savedAbilityPlays().free[gift.guid]=='White')
@@ -274,23 +274,23 @@ class IntrigueTests(unittest.TestCase):
             assert(not savedAbilityPlays().free[gift.guid])
             clearHand('White')
             play(black,'Green')
-            assert(not inTable(dialog.Green.choices,'White'))
-            answer('Green','Red') answer('Green','Nein')
+            assert(inTable(dialog.Green.choices,'White'))
+            answer('Green','Red') answer('Green','Downvote')
             vote('JJJNNN')
             assert(#dialog.Red.choices==3)
         """)
 
     def test_unavailable_target_nonvote_and_changed_seat_never_get_charged(self):
         self.vm.execute("""
-            play(black) answer('White','Red') answer('White','Ja')
+            play(black) answer('White','Red') answer('White','Upvote')
             shxEndElection()
             assert(not pending() and votesStarted==0)
-            play(black) answer('White','Red') answer('White','Ja')
+            play(black) answer('White','Red') answer('White','Upvote')
             playerStatus.Red=4
             vote('JJNNNN') fire(5)
             assert(not pending() and not dialog.Red and not shxBlackmailDue())
             playerStatus.Red=1
-            play(black) answer('White','Red') answer('White','Ja')
+            play(black) answer('White','Red') answer('White','Upvote')
             Player.White.steam_id='different'
             vote('JJNNNN')
             assert(not pending() and not dialog.Red and not shxBlackmailDue())
@@ -299,13 +299,13 @@ class IntrigueTests(unittest.TestCase):
     def test_hotseat_private_demand_and_payment_survive_reload_and_handoffs(self):
         self.vm.execute("""
             shared()
-            play(black) answer('White','Red') answer('White','Nein')
+            play(black) answer('White','Red') answer('White','Downvote')
             assert(not dialog.Red and not dialog.White and not layout.shxDemand)
             tool('Reply','Red') assert(not layout.shxDemand)
             reload() changeSeat('Red')
-            assert(layout.shxDemand:find('Nein') and layout['shxDemand.visibility']:find('Red'))
+            assert(layout.shxDemand:find('Downvote') and layout['shxDemand.visibility']:find('Red'))
             assert(layout['shxDemand.visibility']:find('White') and not layout['shxDemand.visibility']:find('Grey'))
-            assert(not dialog.Red and not private.Red and not table.concat(public):find('Nein'))
+            assert(not dialog.Red and not private.Red and not table.concat(public):find('Downvote'))
             onPlayerTurn(Player.White)
             assert(layout.shxDemand=='' and layout['shxDemand.active']=='false')
             changeSeat('White')
@@ -326,8 +326,8 @@ class IntrigueTests(unittest.TestCase):
 
     def test_multiple_demands_settle_in_play_order_before_the_same_result(self):
         self.vm.execute("""
-            play(black) answer('White','Brown') answer('White','Nein')
-            play(black,'Green') answer('Green','Red') answer('Green','Ja')
+            play(black) answer('White','Brown') answer('White','Downvote')
+            play(black,'Green') answer('Green','Red') answer('Green','Upvote')
             vote('JJNNNN')
             assert(dialog.Brown and not dialog.Red)
             tool('Reply','Red') assert(not dialog.Red)
@@ -340,10 +340,10 @@ class IntrigueTests(unittest.TestCase):
 
     def test_cancel_before_reveal_and_acknowledge_a_physical_transfer_after_reveal(self):
         self.vm.execute("""
-            play(black) answer('White','Brown') answer('White','Nein')
+            play(black) answer('White','Brown') answer('White','Downvote')
             tool('Clear','Brown') assert(pending())
             tool('Clear','White') assert(not pending())
-            play(black) answer('White','Brown') answer('White','Ja')
+            play(black) answer('White','Brown') answer('White','Upvote')
             vote('JNNNNN')
             local late=dialog.Brown.reply
             tool('Clear','White')
@@ -354,7 +354,7 @@ class IntrigueTests(unittest.TestCase):
 
     def test_card_moved_while_paying_requires_a_fresh_choice(self):
         self.vm.execute("""
-            play(black) answer('White','Brown') answer('White','Ja')
+            play(black) answer('White','Brown') answer('White','Upvote')
             vote('JNNNNN')
             objects.ABrown.owner='Orange'
             answer('Brown',1)
@@ -366,9 +366,9 @@ class IntrigueTests(unittest.TestCase):
     def test_manual_voting_never_forces_a_ballot_or_exposes_a_demand(self):
         self.vm.execute("""
             options.scriptedVoting=false
-            play(black) answer('White','Red') answer('White','Nein')
-            assert(not dialog.Red and private.Red:find('Nein') and votesStarted==0)
-            assert(not table.concat(public):find('Nein') and objects.NRed.owner=='Red')
+            play(black) answer('White','Red') answer('White','Downvote')
+            assert(not dialog.Red and private.Red:find('Downvote') and votesStarted==0)
+            assert(not table.concat(public):find('Downvote') and objects.NRed.owner=='Red')
             shxEndElection()
             assert(not pending() and not shxBlackmailDue())
         """)
@@ -380,20 +380,33 @@ class IntrigueTests(unittest.TestCase):
             answer('Brown','Cooperate') assert(#public==1 and not public[1]:find('Cooperate'))
             answer('White','Cooperate')
             assert(#public==2 and public[2]:find('White.*Cooperate.*Brown.*Cooperate'))
-            assert(#dialog.White.choices==3 and #dialog.Brown.choices==3)
+            assert(#dialog.White.choices==2 and #dialog.Brown.choices==2)
             local ids={}
             for _,prize in pairs(pending().prizes) do
                 for _,item in ipairs(prize.items) do assert(not ids[item.guid]) ids[item.guid]=true end
             end
-            local white,brown=pending().prizes.White.items[3],pending().prizes.Brown.items[2]
+            local white,brown=pending().prizes.White.items[1],pending().prizes.Brown.items[2]
             local stale=dialog.White.reply
-            answer('White',3) stale(dialog.Brown.choices[1])
+            answer('White',1) stale(dialog.Brown.choices[1])
             assert(#abilityRows==11 and pending())
             answer('Brown',2)
             assert(#abilityRows==10 and not pending() and #placed==2)
             assert(savedAbilityPlays().free[white.guid]=='White' and savedAbilityPlays().free[brown.guid]=='Brown')
             assert(objects[white.guid].is_face_down and objects[brown.guid].is_face_down)
             assert(not table.concat(public):find('Option'))
+        """)
+
+    def test_cooperators_can_split_the_last_four_and_retry_with_two_choices(self):
+        self.vm.execute("""
+            while #abilityRows>4 do table.remove(abilityRows) end
+            play(conspire) answer('White','Brown')
+            answer('White','Cooperate') answer('Brown','Cooperate')
+            assert(#dialog.White.choices==2 and #dialog.Brown.choices==2)
+            local picks=table.concat(dialog.Brown.choices)
+            dialog.Brown=nil tool('Reply','Brown')
+            assert(table.concat(dialog.Brown.choices)==picks)
+            answer('Brown',1) answer('White',2)
+            assert(not pending() and #abilityRows==2 and #placed==2)
         """)
 
     def test_hotseat_commitments_and_rewards_survive_a_save(self):
@@ -407,7 +420,9 @@ class IntrigueTests(unittest.TestCase):
             answer('Brown','Cooperate')
             assert(dialog.Brown and not dialog.White)
             local keep=pending().prizes.White.items[1].guid
-            answer('Brown',3) reload() changeSeat('White')
+            assert(#dialog.Brown.choices==2)
+            answer('Brown',2) reload() changeSeat('White')
+            assert(#dialog.White.choices==2)
             assert(pending().prizes.White.items[1].guid==keep)
             answer('White',1) assert(not pending() and #placed==2 and #public==2)
         """)

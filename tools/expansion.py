@@ -15,18 +15,22 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tts"
 CORE = ROOT / "core"
-OUTPUT = ROOT / "build" / "TS_Save_1055670.json"
-PRACTICE_OUTPUT = ROOT / "build" / "TS_Save_1055671.json"
-MULTIPLAYER_OUTPUT = ROOT / "build" / "TS_Save_1055672.json"
-# Preserve the original all-on preview in slot 1055673.
-GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055674.json"
+# Each release has its own slots. Do not replace installed games on build.
+GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055692.json"
+OUTPUT = ROOT / "build" / "TS_Save_1055693.json"
+PRACTICE_OUTPUT = ROOT / "build" / "TS_Save_1055694.json"
+MULTIPLAYER_OUTPUT = ROOT / "build" / "TS_Save_1055695.json"
+HOST_OUTPUT = ROOT / "build" / "host" / GALLERY_OUTPUT.name
 GALLERY_GUID = "a0af10"
-VERSION = "v4"
+VERSION = "v5.2.3"
+CHANGELOG = ROOT / "CHANGELOG.md"
 FACES = ROOT / "assets" / "abilities"
 SOURCE = ROOT / ".local" / "baseline" / "1722851473.json"
 WORKSHOP = Path.home() / "Documents/My Games/Tabletop Simulator/Mods/Workshop" / SOURCE.name
 SHA256 = "c2f14f80e414252e38b8897082f979fe504ef32593ffc3a77ea5e7fb4ca05d05"
 ABILITIES, EFFECTS, SCOREBOARD = "a0f25c", "c66a7a", "fb5ce2"
+PUBLIC_STATS_ONLY = "SHStats: public only"
+SHSTATS_API = "https://shstats.herokuapp.com/api/"
 PRACTICE_GUID = "a0ae63"
 
 
@@ -105,6 +109,19 @@ def script_files(*, practice=False, gallery=False):
     return manifest["projectUrl"], result
 
 
+def add_changelog(table):
+    """Keep the public Notebook page in sync with the repository's release notes."""
+    notes = CHANGELOG.read_text(encoding="utf-8").strip()
+    require(notes.startswith(f"# SH Expansion changelog\n\n## {VERSION}"), "Update the changelog for this build")
+    body = notes.split("\n\n", 1)[1]
+    body = re.sub(r"^## (.+)$", r"[b]\1[/b]", body, flags=re.MULTILINE)
+    body = re.sub(r"\*\*(.+?)\*\*", r"[b]\1[/b]", body)
+    pages = table["TabStates"]
+    page_id = max(map(int, pages)) + 1
+    pages[str(page_id)] = dict(id=page_id, title="Changelog", body=body, color="Grey",
+                               visibleColor={"r": 0.5, "g": 0.5, "b": 0.5})
+
+
 def copy_scripts(table):
     project_url, files = script_files()
     table["ProjectURL"] = project_url
@@ -130,6 +147,20 @@ def copy_scripts(table):
                     f"Rooted legacy include in {guid}")
 
 
+def local_face(spec):
+    """Resolve one original print for a local-only ability or effect."""
+    face = (FACES / spec["face_file"]).resolve()
+    require(face.parent == FACES.resolve() and face.suffix == ".png" and face.is_file(),
+            f"Missing or unexpected local face {face.name}")
+    data = face.read_bytes()
+    require(data[:8] == b"\x89PNG\r\n\x1a\n" and
+            (int.from_bytes(data[16:20]), int.from_bytes(data[20:24])) == (750, 1050),
+            f"Expected a 750 by 1050 PNG for {face.name}")
+    resolved = spec.copy()
+    del resolved["face_file"]
+    return resolved | {"face_url": face.as_uri()}
+
+
 def add_ability(table, spec, script=""):
     """Add one illustrated ability on a new sheet. No live table or disk writes."""
     require(isinstance(spec, dict), "An ability must be a JSON object")
@@ -138,14 +169,7 @@ def add_ability(table, spec, script=""):
             "Check the ability fields")
     require(("face_file" in spec) != ("face_url" in spec), "Supply exactly one face source")
     if "face_file" in spec:
-        face = (FACES / spec["face_file"]).resolve()
-        require(face.parent == FACES.resolve() and face.suffix == ".png" and face.is_file(),
-                f"Missing or unexpected local face {face.name}")
-        data = face.read_bytes()
-        require(data[:8] == b"\x89PNG\r\n\x1a\n" and
-                (int.from_bytes(data[16:20]), int.from_bytes(data[20:24])) == (750, 1050),
-                f"Expected a 750 by 1050 PNG for {face.name}")
-        spec = spec | {"face_url": face.as_uri()}
+        spec = local_face(spec)
     for key in ("name", "description", "face_url", "guid"):
         require(isinstance(spec[key], str) and spec[key].strip(), f"Missing {key}")
     require(re.fullmatch(r"[0-9a-f]{6}", spec["guid"]), "Use a six-digit lowercase hex GUID")
@@ -234,9 +258,11 @@ def verify(table):
         if play is not None:
             require(play["CardID"] == card["CardID"] and play["CustomDeck"] == card["CustomDeck"],
                     f"Play state sheet mismatch for {card['Nickname']}")
-    require("local DEVELOPMENT_MODE = true" in top(table, SCOREBOARD)["LuaScript"],
-            "Online scoreboard must stay paused in this development build")
-    require(not top(table, SCOREBOARD)["LuaScriptState"], "Found a saved scoreboard session")
+    board = top(table, SCOREBOARD)
+    require(f"baseUrl = '{SHSTATS_API}'" in board["LuaScript"] and
+            "githubUrl = 'https://api.github.com/repos/sionar/shstats/releases/latest'" in board["LuaScript"] and
+            "DEVELOPMENT_MODE" not in board["LuaScript"], "Expected the original Sionar SHStats connection")
+    require(not board["LuaScriptState"], "Found a saved scoreboard session")
     validate_core(table)
 
 
@@ -294,11 +320,17 @@ def hosted_card(spec, manifest):
     return hosted
 
 
-def assemble(*, multiplayer=False, practice=False, gallery=False):
-    require(sum((multiplayer, practice, gallery)) <= 1, "Select just one build variant")
+def assemble(*, multiplayer=False, practice=False, gallery=False, host=False):
+    require(sum((multiplayer, practice, gallery, host)) <= 1, "Select just one build variant")
+    gallery = gallery or host
     multiplayer = multiplayer or gallery
     table = load_source()
     copy_scripts(table)
+    # All linked saves use one Lua file. Mark the local builds on the object
+    # so refreshing the project cannot enable player submissions in practice.
+    if not multiplayer:
+        top(table, SCOREBOARD)["GMNotes"] = PUBLIC_STATS_ONLY
+    add_changelog(table)
     additions = ROOT / "additions"
     if multiplayer:
         manifest = json.loads((FACES / "steam.json").read_bytes())
@@ -326,6 +358,9 @@ def assemble(*, multiplayer=False, practice=False, gallery=False):
         for obj in walk(abilities):
             for sheet in obj.get("CustomDeck", {}).values():
                 sheet["BackIsHidden"] = True
+    if not gallery:
+        from gallery import install_fixed_pieces
+        install_fixed_pieces(table, specs, multiplayer)
     if multiplayer:
         table["SaveName"] = f"SH Expansion - Multiplayer {VERSION}"
         require("file://" not in json.dumps(table).lower(), "Local asset in multiplayer build")
@@ -337,6 +372,9 @@ def assemble(*, multiplayer=False, practice=False, gallery=False):
         from gallery import install_gallery
         install_gallery(table, script_files(gallery=True)[1][GALLERY_GUID], specs)
         require("file://" not in json.dumps(table).lower(), "Local asset in gallery build")
+    if host:
+        # A host's linked folder must not override the embedded scripts on restart.
+        table.pop("ProjectURL")
     verify(table)
     return table
 
@@ -346,14 +384,15 @@ def main():
     parser.add_argument("action", choices=["build", "check"], default="check", nargs="?")
     variant = parser.add_mutually_exclusive_group()
     variant.add_argument("--multiplayer", action="store_true", help="Use Steam Cloud faces. Never uploads.")
-    variant.add_argument("--practice", action="store_true", help="Add the five-seat local practice setup.")
-    variant.add_argument("--gallery", "--latest", action="store_true", help="Use the v5 gallery and its saved set defaults.")
+    variant.add_argument("--practice", action="store_true", help="Add the ten-seat local practice setup.")
+    variant.add_argument("--gallery", "--latest", action="store_true", help="Use the gallery and its saved set defaults.")
+    variant.add_argument("--host", action="store_true", help="Build the same album for a host without a project link.")
     args = parser.parse_args()
-    table = assemble(multiplayer=args.multiplayer, practice=args.practice, gallery=args.gallery)
-    output = (GALLERY_OUTPUT if args.gallery else PRACTICE_OUTPUT if args.practice
+    table = assemble(multiplayer=args.multiplayer, practice=args.practice, gallery=args.gallery, host=args.host)
+    output = (HOST_OUTPUT if args.host else GALLERY_OUTPUT if args.gallery else PRACTICE_OUTPUT if args.practice
               else MULTIPLAYER_OUTPUT if args.multiplayer else OUTPUT)
     if args.action == "build":
-        output.parent.mkdir(exist_ok=True)
+        output.parent.mkdir(parents=True, exist_ok=True)
         temporary = output.with_suffix(".json.new")
         raw = (json.dumps(table, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
         temporary.write_bytes(raw)
@@ -361,7 +400,7 @@ def main():
         temporary.replace(output)
     require(json.loads(output.read_bytes()) == table, f"Rebuild {output.name}")
     count = len(top(table, ABILITIES)["DeckIDs"])
-    print(f"Verified {output.name} | {count} abilities | 90 core reference positions | "
+    print(f"Verified {output.relative_to(ROOT)} | {count} abilities | 90 core reference positions | "
           f"{len(table['ObjectStates'])} top-level objects")
 
 

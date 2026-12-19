@@ -8,9 +8,13 @@ Announce an ability with the card **face down**. Give everyone a moment to decla
 
 Reveal one card at a time. A waiting player may withdraw before revealing, without identifying the card. Response abilities can interrupt a revealed ability at their printed timing. Click **Play** only once the table agrees that action resolves. There is no automatic timer or reaction vote.
 
-If **Benefactor** equips Indomitable first, it protects the ability immediately. A waiting Saboteur can withdraw face down. If Saboteur resolves first, the ability is already negated and a waiting Benefactor can withdraw face down. Clever’s numeric choice belongs to the player whose ability is enchanted.
+**Benefactor** can only enchant another player’s newly revealed ability. If it equips Indomitable first, it protects the ability immediately. A waiting Saboteur can withdraw face down. If Saboteur resolves first, the ability is already negated and a waiting Benefactor can withdraw face down. Clever’s numeric choice belongs to the player whose ability is enchanted.
 
-**Blackmailer** resolves any payment immediately after ballot reveal, before Anarchist, Decider, Runoff and other abilities. A revote does not carry over the demand. [Wager, Scavenger and Benefactor](../additions/Playing.md) use the current table rulings for their draws, death timing and enchantments.
+**Blackmailer v2** gives the target **Blackmailed**. Make a private demand when played and again at the start of the next two rounds. If the target votes against it, they hand over an ability from their hand if possible. The effect continues. In this build a Runoff stays in the same round and carries the same demand.
+
+**Blackmailer v1** covers one ballot. Resolve any payment immediately after ballot reveal, before Anarchist, Decider, Runoff and other abilities. The ability received is free. A revote does not carry over the v1 demand. See [both versions and the dispute control](../additions/Playing.md#blackmailer).
+
+**Runoff** targets a different eligible Chancellor who downvoted, so Puppeteer can redirect it to another valid target. [Wager, Scavenger and Benefactor](../additions/Playing.md) use the current table rulings for their draws, death timing and enchantments.
 
 ## Using the original rules
 

@@ -10,7 +10,7 @@
 </Defaults>
 
 <Text id="shxDemand" active="false" visibility=" " raycastTarget="false" rectAlignment="UpperCenter"
-      offsetXY="0 -198" width="630" height="48" fontSize="28" fontStyle="Bold" alignment="MiddleCenter"
+      offsetXY="0 -198" width="1060" height="72" fontSize="26" fontStyle="Bold" alignment="MiddleCenter"
       color="#FFE0A1" outline="#160F10" outlineSize="2 -2"></Text>
 
 <VerticalLayout padding="0 0 100 0" width="30%" rectAlignment="UpperLeft" childAlignment="UpperCenter" childForceExpandHeight="false">

@@ -119,7 +119,7 @@ class NewCardTests(unittest.TestCase):
             assert(public[1]=='Red wagered Fascist.' and not dialog.Red)
         """)
 
-    def test_outsider_before_vote_and_recheck_the_ticket(self):
+    def test_outsider_only_and_recheck_the_ticket(self):
         self.vm.execute("""
             play(wager,'White') play(wager,'Brown')
             assert(not dialog.White and not dialog.Brown)
@@ -127,7 +127,66 @@ class NewCardTests(unittest.TestCase):
             objects[CHANCELOR_GUID].seat='Red'
             answer('Red',1)
             assert(#savedAbilityPlays().wagers==0)
-            votePassed=true play(wager,'Green') assert(not dialog.Green)
+            votePassed=true play(wager,'Green') assert(dialog.Green)
+            play(wager,'Red') assert(not dialog.Red)
+        """)
+
+    def test_late_bets_before_and_after_the_draw_pay_once(self):
+        for timing in ("vote('JJJJNN')", "vote('JJJJNN') shxWagerDraw() dealPolicy() reload()"):
+            with self.subTest(timing=timing):
+                self.setUp()
+                self.vm.execute(f"""
+                    {timing}
+                    allPolicyCardsKnown=function() return false end
+                    placeBet('Liberal','Green')
+                    assert(savedAbilityPlays().wagers[1].voted)
+                    play(wager,'White') play(wager,'Brown')
+                    assert(not dialog.White and not dialog.Brown)
+                    shxPolicyPlaced('Liberal') answer('Green',1)
+                    assert(countFree('Green')==1 and totalHand('Green')==3)
+                    play(wager,'Red') assert(not dialog.Red)
+                    reload() play(wager,'Red') assert(not dialog.Red)
+                    shxNextGovernment() placeBet('Liberal','Red')
+                """)
+
+    def test_bet_prompt_stays_open_on_same_ticket_but_closes_on_result(self):
+        self.vm.execute("""
+            play(wager,'Green') vote('JJJJNN') shxWagerDraw()
+            answer('Green','Liberal') assert(#savedAbilityPlays().wagers==1)
+            play(wager,'Red') shxPolicyPlaced('Fascist') answer('Red','Fascist')
+            assert(not pending() and #savedAbilityPlays().wagers==0)
+            assert(savedAbilityPlays().nextUnpopular.Green=='White')
+            shxNextGovernment() returnVoteCardsToHand() play(wager,'Red') votePassed=false disableVote=false
+            vote('JJNNNN') answer('Red','Fascist') play(wager,'Red')
+            assert(not dialog.Red and #savedAbilityPlays().wagers==0)
+            assert(runoffResolve('Orange')) placeBet('Fascist','Red')
+        """)
+
+    def test_late_veto_detection_before_and_after_a_reload(self):
+        self.vm.execute("""
+            local piles={discardList={1,2},liberalPlayedList={},liberalNotUsedList={},
+                fascistPlayedList={},fascistNotUsedList={}}
+            getPolicyCardStatus=function() return piles end
+            vote('JJJJNN') shxWagerDraw()
+            piles.discardList={1,2,3} reload() placeBet()
+            piles.discardList={1,2,3,4} shxCheckDiscard(piles)
+            assert(#savedAbilityPlays().wagers==1 and not wager.is_face_down)
+            play(wager,'Green') piles.discardList[5]=5 answer('Green','Fascist')
+            assert(#savedAbilityPlays().wagers==1)
+            shxCheckDiscard(piles)
+            assert(countFree('Red')==1 and #savedAbilityPlays().wagers==0)
+            tool('Wager','Green') answer('Green','Red') assert(not dialog.Green)
+        """)
+
+    def test_bets_close_on_physical_policy_even_before_processing(self):
+        self.vm.execute("""
+            vote('JJJJNN') shxWagerDraw() dealPolicy()
+            play(wager,'Red') singleDiscard=true
+            answer('Red','Fascist')
+            play(wager,'Green')
+            assert(not dialog.Green and #savedAbilityPlays().wagers==0)
+            singleDiscard=false topdeck=true
+            play(wager,'Red') assert(not dialog.Red)
         """)
 
     def test_winner_chooses_free_card_and_receives_the_other_normally(self):

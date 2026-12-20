@@ -14,8 +14,8 @@ Start with [the GitHub project](https://github.com/CoryZGithub/sh-expansion). Yo
    python tools/expansion.py check --host
    ```
 
-5. Copy `build/host/TS_Save_1055692.json` into `Documents\My Games\Tabletop Simulator\Saves`. If that number is taken, give the copy an unused `TS_Save_<number>.json` filename.
-6. Open **Games → Saved Games → Secret Hitler Expansion v5.2.3**. Click **Set OFF** beside Dekko before starting to enable all nine cards.
+5. Copy `build/host/TS_Save_1055696.json` into `Documents\My Games\Tabletop Simulator\Saves`. If that number is taken, give the copy an unused `TS_Save_<number>.json` filename.
+6. Open **Games → Saved Games → Secret Hitler Expansion v5.2.4**. Click **Set OFF** beside Dekko before starting to enable all nine cards.
 
 If the builder reports an unrecognized Workshop revision, share the error with the maintainer so the two revisions can be compared. The [build notes](README.md#commands) explain the source check.
 

@@ -29,6 +29,12 @@ UI={
    setAttribute=function(id,key,v) layout[id..'.'..key]=v end,
    setValue=function(id,v) layout[id]=v end
 }
+function enablePictures()
+    UI.getAttribute=function(id,key)
+        if id=='shxOracle' and key=='id' then return id end
+        return layout[id..'.'..key]
+    end
+end
 function register(guid,title)
     local o={tag='Card',zones={},menu={},getGUID=function() return guid end}
     o.getName=function() return '[-]'..(title or 'Tile')..'[-]' end
@@ -197,8 +203,9 @@ class AbilityTests(unittest.TestCase):
     def test_oracle_timing_short_deck_and_dismissal(self):
         self.vm.execute("""
             resetPolicy(3) play(oracle) assert(not dialog.White)
-            resetPolicy(4) votePassed=true play(oracle) assert(not dialog.White)
-            votePassed=false play(oracle) dialog.White.reply(nil)
+            resetPolicy(4) votePassed,blockDraw,disableVote=true,true,true
+            allPolicyCardsKnown=function() return false end
+            play(oracle) assert(dialog.White) dialog.White.reply(nil)
             assert(#placed==0 and order[1].guid=='id1')
             play(oracle,'Red') assert(dialog.Red)
         """)
@@ -219,19 +226,73 @@ class AbilityTests(unittest.TestCase):
 
     def test_oracle_tool_routes_secrets_to_the_player(self):
         self.vm.execute("""
+            enablePictures()
             oracle.destroyed=true tick()
             tool('Oracle') dialog.White.reply('Red')
-            assert(private.Red:find('1: Liberal') and private.Red:find('4: Fascist'))
-            assert(not private.White and not dialog.White.msg:find('Liberal'))
-            dialog.White.reply('Swap first and fourth')
+            assert(layout['shxOracle.visibility']=='Red' and layout['shxOracle.active']=='true')
+            assert(layout.shxOracleName1=='Liberal Policy' and layout.shxOracleName4=='Fascist Policy')
+            assert(layout['shxOracle1.uvRect']=='0 0.5 0.25 0.5' and layout['shxOracle4.uvRect']=='0.25 0.5 0.25 0.5')
+            assert(not next(private) and not dialog.White.msg:find('Liberal') and not dialog.Red)
+            shxOracleChoose(Player.White,nil,'shxOracleSwap')
+            assert(order[1].guid=='id1' and layout['shxOracle.active']=='true')
+            shxOracleChoose(Player.Red,nil,'shxOracleSwap')
+            shxOracleChoose(Player.Red,nil,'shxOracleSwap')
             assert(order[1].guid=='id4' and public[1]=='Red played Oracle.')
+            assert(#placed==2 and layout['shxOracle.active']=='false' and layout.shxOracleName1=='')
             tool('Oracle') dialog.White.reply('Red')
-            Player.Red.steam_id='replacement' dialog.White.reply('Swap first and fourth')
-            assert(order[1].guid=='id4')
+            Player.Red.steam_id='replacement' shxCheckOracleSeat()
+            shxOracleChoose(Player.Red,nil,'shxOracleSwap')
+            assert(order[1].guid=='id4' and layout['shxOracle.active']=='false')
+        """)
+
+    def test_oracle_after_draw_and_grey_face_clear_on_changed_order(self):
+        self.vm.execute("""
+            enablePictures()
+            votePassed,disableVote,blockDraw=true,true,true
+            allPolicyCardsKnown=function() return false end
+            for _,n in ipairs({4,5,14}) do
+                resetPolicy(n) order[4].description=GREYPOLICY_STRING
+                play(oracle)
+                assert(layout['shxOracle4.uvRect']=='0.75 0.5 0.25 0.5' and layout.shxOracleName4=='Grey Policy')
+                shxOracleChoose(Player.White,nil,'shxOracleKeep')
+                assert(order[1].guid=='id1' and not next(placed))
+                play(oracle)
+                order[2],order[3]=order[3],order[2]
+                shxOracleChoose(Player.White,nil,'shxOracleSwap')
+                assert(not next(placed) and private.White=='Deck changed. No swap.')
+                assert(layout['shxOracle.active']=='false' and layout['shxOracle.visibility']==' ')
+                play(oracle) table.remove(order,1) tick()
+                assert(layout['shxOracle.active']=='false')
+            end
+            resetPolicy(4) policyDeck.held_by_color='Green' play(oracle)
+            policyDeck.held_by_color=nil policyDeck.is_face_down=false play(oracle)
+            policyDeck.is_face_down=true order[2].description='Ability' play(oracle)
+            assert(layout['shxOracle.active']=='false' and #public==9)
+        """)
+
+    def test_oracle_hidden_on_handoff_and_cleared_on_reload(self):
+        self.vm.execute("""
+            enablePictures() shared()
+            tool('Oracle') dialog.White.reply('Red')
+            assert(not layout['shxOracle.active'] and not dialog.Red and not next(views))
+            Turns.turn_color='Red' tick()
+            assert(layout['shxOracle.active']=='true' and layout.shxOracleOwner=='Private to Red')
+            assert(not layout['shxOracle.visibility']:find('Grey') and #savedAbilityPlays().receipts==0)
+            Turns.turn_color='White' onPlayerTurn(Player.White)
+            assert(layout['shxOracle.active']=='false' and layout.shxOracleName4=='')
+            shxOracleChoose(Player.White,nil,'shxOracleSwap') tick()
+            assert(#placed==0 and layout['shxOracle.active']=='false')
+            Turns.turn_color='Red' tick()
+            shxOracleChoose(Player.White,nil,'shxOracleSwap') -- Hotseat HUD can report its original user
+            assert(#placed==2 and order[1].guid=='id4' and order[4].guid=='id1')
+            play(oracle,'Red') reload() tick()
+            shxOracleChoose(Player.Red,nil,'shxOracleSwap')
+            assert(layout['shxOracle.active']=='false' and #placed==2)
         """)
 
     def test_pactmaker_ownership_privacy_and_recall(self):
         self.vm.execute("""
+            allPolicyCardsKnown=function() return false end
             play(pact) assert(not inTable(dialog.White.choices,'White'))
             dialog.White.reply('Red') dialog.White.reply('Red')
             assert(#placed==2 and #effects==3 and placed[1].name~=placed[2].name)
@@ -269,12 +330,12 @@ class AbilityTests(unittest.TestCase):
             play(pact) dialog.White.reply('Red')
             assert(views.White:find('on Red') and not views.Red)
             tool('Draws','Red') assert(not views.Red)
-            tool('Oracle') dialog.White.reply('Red') dialog.White.reply('Keep order')
+            tool('Oracle') dialog.White.reply('Red')
             assert(not views.White:find('Liberal') and not views.Red)
             reload() tick()
             Turns.turn_color='Red'
             ref.menu['My draws']('Red')
-            assert(views.Red:find('on White') and not views.Red:find('on Red') and views.Red:find('Liberal'))
+            assert(views.Red:find('on White') and not views.Red:find('on Red') and not views.Red:find('Liberal'))
             assert(not views.White:find('on White') and not views.White:find('%[6A5ACD%]'))
             Turns.turn_color='Brown'
             tool('Draws','Brown')
@@ -310,13 +371,13 @@ class AbilityTests(unittest.TestCase):
     def test_runoff_right_click_is_private_and_read_only(self):
         self.vm.execute("""
             previous('Red','Orange')
-            vote('JJNNNN')
+            vote('NNNNJJ')
             local before=#public
             shxCardClick(runoffCard,'Red',true)
             assert(private.Red=='Runoff  •  Yellow, Green')
             assert(not next(dialog) and tracker==0 and runoffPending())
             fire(5)
-            tool('Nein')
+            tool('Eligible')
             assert(private.White==private.Red and not next(dialog))
             assert(tracker==1 and rounds==1 and getPres()=='Yellow' and not runoffRevoting())
             assert(#public==before)

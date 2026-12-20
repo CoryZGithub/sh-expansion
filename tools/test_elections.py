@@ -300,6 +300,27 @@ class ElectionTests(unittest.TestCase):
         """)
         self.vm.execute(script_files(practice=True)[1][PRACTICE_GUID].read_text(encoding="utf-8"))
 
+    def test_practice_waits_for_ten_local_seats_without_a_setup_deadline(self):
+        self.load_practice()
+        self.vm.execute("""
+            local ready
+            function Global.getVar(k) return _G[k] end
+            function Wait.condition(start,check,deadline)
+                assert(not deadline)
+                ready=check
+            end
+            local all=players
+            players={'White'}
+            onLoad('')
+            assert(not ready())
+            Time.time=90
+            players=all
+            Player.Pink.host=false
+            assert(not ready())
+            Player.Pink.host=true
+            assert(ready())
+        """)
+
     def test_practice_majority_uses_eligible_voters(self):
         self.load_practice()
         self.vm.execute("""

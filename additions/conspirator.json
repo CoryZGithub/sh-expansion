@@ -1,7 +1,7 @@
 {
   "name": "Conspirator",
-  "description": "[DAA520]Target [FFFFFF]another player. You both simultaneously and secretly choose [DAA520]Cooperate [FFFFFF]or [FF4040]Betray, [FFFFFF]then reveal your choices.\n[DAA520]Both Cooperate [FFFFFF]— Each draws two random abilities from the ability deck and keeps one as a [3BC05E]free ability.\n[DAA520]One Betrays [FFFFFF]— The Betrayer looks at the Cooperator's unused abilities and takes one as a [3BC05E]free ability [FFFFFF](or draws three and keeps one free if they have none). The Cooperator gets nothing.\n[FF4040]Both Betray [FFFFFF]— Neither gets anything.[-]",
-  "face_file": "conspirator-v5-2-3.png",
+  "description": "[DAA520]Target [FFFFFF]another player. You both place a vote card face down, then reveal at the same time.\n[DAA520]Both Yes [FFFFFF]— Each draws two random abilities from the ability deck and keeps one as a [3BC05E]free ability.\n[DAA520]One No [FFFFFF]— The [FF4040]No [FFFFFF]player steals an ability from the [DAA520]Yes [FFFFFF]player as a [3BC05E]free ability [FFFFFF]or draws three cards from the ability deck and keeps one as a [3BC05E]free ability.\n[FF4040]Both No [FFFFFF]— Neither gets anything.[-]",
+  "face_file": "conspirator-v5-2-4.png",
   "sheet": 1365,
   "guid": "a0ac65",
   "play_guid": "a0ad65",

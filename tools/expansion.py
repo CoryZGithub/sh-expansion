@@ -1,4 +1,4 @@
-"""Build the linked development table locally. Requires Python 3.10+, no packages."""
+"""Build the linked album by default. Requires Python 3.10+, no packages."""
 from __future__ import annotations
 
 import argparse
@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tts"
 CORE = ROOT / "core"
 # Each release has its own slots. Do not replace installed games on build.
-GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055692.json"
-OUTPUT = ROOT / "build" / "TS_Save_1055693.json"
-PRACTICE_OUTPUT = ROOT / "build" / "TS_Save_1055694.json"
-MULTIPLAYER_OUTPUT = ROOT / "build" / "TS_Save_1055695.json"
+GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055696.json"
+OUTPUT = ROOT / "build" / "TS_Save_1055697.json"
+PRACTICE_OUTPUT = ROOT / "build" / "TS_Save_1055698.json"
+MULTIPLAYER_OUTPUT = ROOT / "build" / "TS_Save_1055699.json"
 HOST_OUTPUT = ROOT / "build" / "host" / GALLERY_OUTPUT.name
 GALLERY_GUID = "a0af10"
-VERSION = "v5.2.3"
+VERSION = "v5.2.4"
 CHANGELOG = ROOT / "CHANGELOG.md"
 FACES = ROOT / "assets" / "abilities"
 SOURCE = ROOT / ".local" / "baseline" / "1722851473.json"
@@ -32,6 +32,9 @@ ABILITIES, EFFECTS, SCOREBOARD = "a0f25c", "c66a7a", "fb5ce2"
 PUBLIC_STATS_ONLY = "SHStats: public only"
 SHSTATS_API = "https://shstats.herokuapp.com/api/"
 PRACTICE_GUID = "a0ae63"
+# Use the same 4-by-2 sheet as spawnPolicyCard. Loading it once keeps every
+# Oracle reading local to the UI, with no requests for individual faces.
+POLICY_SHEET = "https://steamusercontent-a.akamaihd.net/ugc/968725783513761884/D20A41E646CE901CA81FC067E81072BBDA9313C4/"
 
 
 def require(condition, message):
@@ -127,6 +130,7 @@ def copy_scripts(table):
     table["ProjectURL"] = project_url
     table["SaveName"] = "SH Expansion - Development"
     table["XmlUI"] = (PROJECT / "Global/global.xml").read_text(encoding="utf-8")
+    table.setdefault("CustomUIAssets", []).append({"Name": "shxPolicies", "URL": POLICY_SHEET})
     for guid, path in files.items():
         node = table if guid == "global" else top(table, guid)
         node["LuaScript"] = path.read_text(encoding="utf-8")
@@ -238,6 +242,9 @@ def add_reference(table, spec, card):
 
 
 def verify(table):
+    sheets = [row["URL"] for row in table.get("CustomUIAssets", []) if row["Name"] == "shxPolicies"]
+    require(sheets == [POLICY_SHEET] and POLICY_SHEET in table["LuaScript"],
+            "Oracle needs the board's policy sheet")
     for guid in (ABILITIES, EFFECTS):
         deck = top(table, guid)
         require(deck["DeckIDs"] == [c["CardID"] for c in deck["ContainedObjects"]],
@@ -379,18 +386,39 @@ def assemble(*, multiplayer=False, practice=False, gallery=False, host=False):
     return table
 
 
+TABLE_BUILDS = {
+    "gallery": (GALLERY_OUTPUT, {"gallery": True}),
+    "development": (OUTPUT, {}),
+    "multiplayer": (MULTIPLAYER_OUTPUT, {"multiplayer": True}),
+    "practice": (PRACTICE_OUTPUT, {"practice": True}),
+    "host": (HOST_OUTPUT, {"host": True}),
+}
+
+
+def add_table_options(parser, *, allow_host=False):
+    """Keep the builder and read-only live check on the same default table."""
+    variant = parser.add_mutually_exclusive_group()
+    parser.set_defaults(variant="gallery")
+    variant.add_argument("--latest", "--gallery", dest="variant", action="store_const", const="gallery",
+                         help="Linked album with saved set defaults (default).")
+    variant.add_argument("--development", dest="variant", action="store_const", const="development",
+                         help="Fixed development deck with local images.")
+    variant.add_argument("--multiplayer", dest="variant", action="store_const", const="multiplayer",
+                         help="Fixed multiplayer deck with Steam Cloud images.")
+    variant.add_argument("--practice", dest="variant", action="store_const", const="practice",
+                         help="Ten-seat Hotseat practice.")
+    if allow_host:
+        variant.add_argument("--host", dest="variant", action="store_const", const="host",
+                             help="Standalone album without a project link.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["build", "check"], default="check", nargs="?")
-    variant = parser.add_mutually_exclusive_group()
-    variant.add_argument("--multiplayer", action="store_true", help="Use Steam Cloud faces. Never uploads.")
-    variant.add_argument("--practice", action="store_true", help="Add the ten-seat local practice setup.")
-    variant.add_argument("--gallery", "--latest", action="store_true", help="Use the gallery and its saved set defaults.")
-    variant.add_argument("--host", action="store_true", help="Build the same album for a host without a project link.")
+    add_table_options(parser, allow_host=True)
     args = parser.parse_args()
-    table = assemble(multiplayer=args.multiplayer, practice=args.practice, gallery=args.gallery, host=args.host)
-    output = (HOST_OUTPUT if args.host else GALLERY_OUTPUT if args.gallery else PRACTICE_OUTPUT if args.practice
-              else MULTIPLAYER_OUTPUT if args.multiplayer else OUTPUT)
+    output, options = TABLE_BUILDS[args.variant]
+    table = assemble(**options)
     if args.action == "build":
         output.parent.mkdir(parents=True, exist_ok=True)
         temporary = output.with_suffix(".json.new")

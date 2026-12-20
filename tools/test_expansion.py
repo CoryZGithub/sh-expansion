@@ -1,13 +1,16 @@
 """Offline tests use copies in memory only. No changes to the table or save files."""
+import argparse
 import copy
 import json
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from collections import Counter
 from pathlib import Path
 
-from expansion import (ABILITIES, CORE, EFFECTS, FACES, MULTIPLAYER_OUTPUT, OUTPUT, VERSION,
-                       PUBLIC_STATS_ONLY, ROOT, SCOREBOARD, add_ability, assemble, copy_scripts, hosted_card,
+from expansion import (ABILITIES, CORE, EFFECTS, FACES, GALLERY_OUTPUT, MULTIPLAYER_OUTPUT, OUTPUT, VERSION,
+                       PUBLIC_STATS_ONLY, ROOT, SCOREBOARD, TABLE_BUILDS, add_ability, add_table_options,
+                       assemble, copy_scripts, hosted_card,
                        load_source, plain, round_export, script_files, top, verify, walk)
 
 
@@ -19,6 +22,16 @@ def specimen():
         "sheet": 9201,
         "face_url": "https://assets.invalid/test-only.jpg",
     }
+
+
+class TableOptionTests(unittest.TestCase):
+    def test_build_and_live_check_default_to_the_linked_album(self):
+        for allow_host in (False, True):
+            parser = argparse.ArgumentParser()
+            add_table_options(parser, allow_host=allow_host)
+            for flags in ([], ["--latest"], ["--gallery"]):
+                self.assertEqual(TABLE_BUILDS[parser.parse_args(flags).variant], (GALLERY_OUTPUT, {"gallery": True}))
+            self.assertEqual(TABLE_BUILDS[parser.parse_args(["--development"]).variant], (OUTPUT, {}))
 
 
 class ExpansionTests(unittest.TestCase):
@@ -35,6 +48,24 @@ class ExpansionTests(unittest.TestCase):
         for guid in (ABILITIES, EFFECTS):
             self.assertEqual(top(self.table, guid), top(self.original, guid))
         self.assertEqual(3, json.loads(self.table["LuaScriptState"])["o"]["expansionAmount"])
+
+    def test_oracle_ui_starts_private_with_the_board_policy_sheet(self):
+        ui = ET.fromstring("<UI>" + self.table["XmlUI"] + "</UI>")
+        panel = ui.find(".//Panel[@id='shxOracle']")
+        self.assertEqual("false", panel.get("active"))
+        self.assertEqual(" ", panel.get("visibility"))
+        assets = {row["Name"]: row["URL"] for row in self.table["CustomUIAssets"]}
+        policy = self.table["LuaScript"].split("function spawnPolicyCard(", 1)[1].split("local card = ", 1)[0]
+        self.assertIn(assets["shxPolicies"], policy)
+        self.assertEqual(["shxOracle1", "shxOracle4"], [e.get("id") for e in panel.findall("RawImage")])
+        for image in panel.findall("RawImage"):
+            self.assertEqual("shxPolicies", image.get("texture"))
+            self.assertEqual("0.75 0 0.25 0.5", image.get("uvRect"))
+        self.assertEqual({"shxOracleKeep", "shxOracleSwap"},
+                         {b.get("id") for b in panel.findall("Button") if b.get("onClick") == "shxOracleChoose"})
+        self.table.pop("CustomUIAssets")
+        with self.assertRaisesRegex(ValueError, "Oracle"):
+            verify(self.table)
 
     def test_midgame_exports_are_distinct_from_custom_project_objects(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -167,10 +198,11 @@ class ExpansionTests(unittest.TestCase):
         self.assertNotEqual("TS_Save_1055667.json", MULTIPLAYER_OUTPUT.name)
         expected = json.dumps(local)
         links = json.loads((FACES / "steam.json").read_bytes())
-        prints = {f"{name}-v5-2-3.png" for name in (
-            "oracle", "pactmaker", "runoff", "blackmailer", "blackmailer-one-vote",
-            "conspirator", "smuggler", "wager", "scavenger", "benefactor")}
-        self.assertEqual(prints | {"blackmailed-lace-v5-2-1.png"}, set(links))
+        revised = {f"{name}-v5-2-4.png" for name in (
+            "oracle", "pactmaker", "runoff", "conspirator", "smuggler", "wager", "benefactor")}
+        retained = {"blackmailer-v5-2-3.png", "blackmailer-one-vote-v5-2-3.png",
+                    "scavenger-v5-2-3.png", "blackmailed-lace-v5-2-1.png"}
+        self.assertEqual(revised | retained, set(links))
         self.assertEqual(len({entry["url"] for entry in links.values()}), len(links))
         for filename, entry in links.items():
             uri = (FACES / filename).as_uri()

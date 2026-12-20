@@ -1,7 +1,7 @@
 {
   "name": "Runoff",
-  "description": "[FF4040][Reveal right after a failed election, before the tracker moves.] [DAA520]Target [FFFFFF]a different eligible [DAA520]Chancellor [FFFFFF]who downvoted. Vote again with the same President. Only this vote can advance the tracker. It cannot trigger Runoff.[-]",
-  "face_file": "runoff-v5-2-3.png",
+  "description": "[FF4040][Right after a failed election,] [DAA520]Target [FFFFFF]a different eligible [DAA520]Chancellor [FFFFFF]and have the table vote again.[-]",
+  "face_file": "runoff-v5-2-4.png",
   "sheet": 1363,
   "guid": "a0ac63",
   "play_guid": "a0ad63",

@@ -9,7 +9,7 @@ from collections import Counter
 from pathlib import Path
 
 from expansion import (ABILITIES, EFFECTS, GALLERY_GUID, PRACTICE_GUID, PROJECT, ROOT, SCOREBOARD, SHSTATS_API,
-                       assemble, plain, require, script_files, top)
+                       TABLE_BUILDS, add_table_options, assemble, plain, require, script_files, top)
 
 
 def cli(*args, table=None):
@@ -148,7 +148,7 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
     require(checks["complete"] and all(p["complete"] and p["state"] == "complete"
                                       for p in checks["projects"]), "Lua analysis is incomplete")
     active = {p["guid"] for p in checks["projects"]}
-    require((GALLERY_GUID in active) == gallery, "Check the selected save and --gallery flag")
+    require((GALLERY_GUID in active) == gallery, "Check the selected save. Use --development for the local fixed deck.")
     require((PRACTICE_GUID in active) == practice, "Check the selected save and --practice flag")
     started = read("call","lua.run","--args",json.dumps({"script": "return started or false"}))["value"]
     if started:
@@ -166,6 +166,14 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
             require(normalize(live[field]) == normalize(obj.get(source, "")),
                     f"Saved {field} differs from project for {guid}")
     print(f"{len(paths)} active Lua sources and their UI match the linked project.")
+    # Only inspect the static asset list, never a player's current reading.
+    assets = read("call", "lua.run", "--args", json.dumps({
+        "script": "return JSON.encode(UI.getCustomAssets())"
+    }))["value"]
+    actual = {a["name"]: a["url"] for a in json.loads(assets)}
+    sheet = next(a["URL"] for a in expected["CustomUIAssets"] if a["Name"] == "shxPolicies")
+    require(actual.get("shxPolicies") == sheet, "Missing or changed Oracle policy sheet")
+    print("Oracle uses the board's policy images.")
     check_scoreboard(read, expected)
 
     notebook = read("notebook", "list")["pages"]
@@ -241,13 +249,10 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    variant = parser.add_mutually_exclusive_group()
-    variant.add_argument("--multiplayer", action="store_true",
-                        help="Check Steam Cloud images on the multiplayer table before play")
-    variant.add_argument("--practice", action="store_true", help="Check the active Hotseat practice")
-    variant.add_argument("--gallery", "--latest", action="store_true", help="Check the table with community sets")
+    add_table_options(parser)
     args = parser.parse_args()
+    _, options = TABLE_BUILDS[args.variant]
     try:
-        check_live(multiplayer=args.multiplayer, practice=args.practice, gallery=args.gallery)
+        check_live(**options)
     except (OSError, ValueError, KeyError, StopIteration, subprocess.TimeoutExpired) as exc:
         sys.exit(f"Live check failed. {exc or 'Expansion notebook missing'}")

@@ -46,7 +46,9 @@ effectsDeck.putObject=function(o,n)
     putMarker(o,n)
 end
 copies=0
+local spawnBallot=spawnObjectJSON
 function spawnObjectJSON(args)
+    if args.json.GMNotes=='Conspirator ballot' then return spawnBallot(args) end
     assert(args.json.Nickname=='Blackmailed' and not args.json.GUID)
     copies=copies+1
     local o=marker('copy'..copies)
@@ -332,7 +334,7 @@ class BlackmailTests(unittest.TestCase):
             options.scriptedVoting=false
             demand() assert(active() and not pending())
             play(conspire) answer('White','Red')
-            answer('White','Betray') answer('Red','Betray')
+            answer('White','No') answer('Red','No')
             assert(not pending() and active())
             shxNextGovernment()
             assert(active().round==2 and #history()==1 and not history()[1].vote)

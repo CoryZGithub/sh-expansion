@@ -1,5 +1,12 @@
 # SH Expansion changelog
 
+## v5.2.4 · Dekko cards
+
+- Shortened seven cards and updated their controls.
+- Oracle privately shows both policies.
+- Runoff includes Yes voters. Wager stays open until the outcome.
+- Conspirator uses Yes and No. A lone No can steal or draw three.
+
 ## v5.2.3 · Card art
 
 - Updated all nine Dekko portraits. Rules are unchanged.

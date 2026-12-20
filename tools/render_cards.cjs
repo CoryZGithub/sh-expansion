@@ -13,18 +13,17 @@ for (const [file, family] of [['ARIALNB.TTF','CardBody'], ['GARA.TTF','CardTitle
 
 // Line breaks belong to the printed layout. Text and colors come from the game.
 const settings = {
-  wager: [30, [
-    '[Reveal this ability before voting.',
-    'You cannot be in this government.]',
-    'Publicly bet that this government will',
-    'enact a Liberal or a Fascist policy.',
-    'If you’re right, draw two random abilities.',
-    'Place one face down on the table as a',
-    'free ability and keep the other in your hand.',
-    'If you’re wrong, gain the Unpopular effect',
-    'at the start of the next round.',
-    'If no policy is enacted, take this ability',
-    'back as a free ability.'
+  wager: [34, [
+    '[You cannot be in this government.]',
+    'Publicly bet that this government',
+    'will enact a Liberal or Fascist policy.',
+    'If right, draw two random abilities',
+    'and keep them. You may play',
+    'one of those as a free ability.',
+    'If you’re wrong, gain the Unpopular',
+    'effect at the start of the next round.',
+    'If no policy is enacted, take this',
+    'ability back as a free ability.'
   ]],
   scavenger: [37, [
     '[Right after another player dies,]',
@@ -33,24 +32,24 @@ const settings = {
   ]],
   benefactor: [37, [
     '[Right after another player reveals',
-    'an ability,] draw a random',
-    'enchantment and equip it',
-    'to their ability.'
+    'an ability,] Equip a random',
+    'enchantment to their ability.'
   ]],
   oracle: [37, [
-    '[Reveal this ability before voting.]',
-    'Look at the first and fourth policy',
+    '[When there are four or more',
+    'policies in the policy deck,]',
+    'look at the first and fourth policy',
     'tiles of the policy deck.',
     'You may swap them.'
   ]],
-  pactmaker: [35, [
-    'Target another player. You each draw', 'a random artifact. Look at yours and',
-    'place it concealed on the other player.', 'You each own the artifact you drew.'
+  pactmaker: [37, [
+    'You and target player,',
+    'place a random artifact on each other.'
   ]],
-  runoff: [31, [
-    '[Reveal right after a failed election,', 'before the tracker moves.] Target a different',
-    'eligible Chancellor who downvoted.', 'Vote again with the same President.',
-    'Only this vote can advance the tracker.', 'It cannot trigger Runoff.'
+  runoff: [37, [
+    '[Right after a failed election,]',
+    'Target a different eligible Chancellor',
+    'and have the table vote again.'
   ]],
   blackmailer: [37, [
     'Target another player.',
@@ -75,29 +74,28 @@ const settings = {
     'After three rounds have ended,',
     'remove this effect.'
   ]],
-  conspirator: [29, [
-    'Target another player. You both simultaneously',
-    'and secretly choose Cooperate or Betray,',
-    'then reveal your choices.',
-    'Both Cooperate — Each draws two random',
-    'abilities from the ability deck and keeps',
-    'one as a free ability.',
-    'One Betrays — The Betrayer looks at the',
-    "Cooperator's unused abilities and takes one",
-    'as a free ability (or draws three and keeps one',
-    'free if they have none). The Cooperator',
-    'gets nothing.',
-    'Both Betray — Neither gets anything.'
+  conspirator: [33, [
+    'Target another player. You both',
+    'place a vote card face down, then',
+    'reveal at the same time.',
+    'Both Yes — Each draws two random',
+    'abilities from the ability deck and',
+    'keeps one as a free ability.',
+    'One No — The No player steals an ability',
+    'from the Yes player as a free ability',
+    'or draws three cards from the ability deck',
+    'and keeps one as a free ability.',
+    'Both No — Neither gets anything.'
   ]],
-  smuggler: [30, [
-    '[As the President, after drawing three',
-    'policy tiles,] secretly place the policy tile',
-    'you would discard face down on Smuggler',
-    'instead of the discard pile. Later,',
-    '[before voting,] you may place it face down',
-    'on top of the policy deck. (If you die or',
-    'the policy deck reshuffles first, shuffle it',
-    'back into the deck.)'
+  smuggler: [34, [
+    '[As the president, after drawing three',
+    'policy tiles,] Place the policy tile you',
+    'would discard face down on Smuggler',
+    'instead of the discard pile.',
+    '[Before voting], you may place it',
+    'face down on top of the policy deck.',
+    '(If you die or the policy deck reshuffles',
+    'first, shuffle it back into the deck.)'
   ]]
 }
 
@@ -140,7 +138,7 @@ async function render(id) {
     ctx.drawImage(art,55,-3,640,640)
   } else ctx.drawImage(art,55,54,640,960)
   const [fontSize, lines] = settings[id]
-  const sections=({conspirator:[3,6,11], 'blackmailer-one-vote':[3], blackmailed:[3,7], wager:[4,7,9]})[id] || []
+  const sections=({conspirator:[3,6,10], smuggler:[4,6], 'blackmailer-one-vote':[3], blackmailed:[3,7], wager:[3,6,8]})[id] || []
   const bottom=effect ? 923 : 829, lineHeight=fontSize*(sections.length ? 1.11 : 1.17)
   const top=bottom-lineHeight*lines.length-9*sections.length
   ctx.fillStyle=gradient(0,top-58,0,915,[[0,'#05041000'],[.24,'#07041762'],[.88,'#060414a6'],[1,'#000000b0']])

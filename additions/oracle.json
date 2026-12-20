@@ -1,7 +1,7 @@
 {
   "name": "Oracle",
-  "description": "[FF4040][Reveal this ability before voting.] [FFFFFF]Look at the first and fourth policy tiles of the policy deck. You may swap them.[-]",
-  "face_file": "oracle-v5-2-3.png",
+  "description": "[FF4040][When there are four or more policies in the policy deck,] [FFFFFF]look at the first and fourth policy tiles of the policy deck. You may swap them.[-]",
+  "face_file": "oracle-v5-2-4.png",
   "sheet": 1361,
   "guid": "a0ac61",
   "play_guid": "a0ad61",

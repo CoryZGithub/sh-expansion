@@ -2016,7 +2016,8 @@ end
 function runoffTargets()
     if shxBlackmailDue() then return {},'Settle Blackmailer first.' end
     local s = runoff
-    if not s or votePassed or s.final then return {}, 'No failed first ballot.' end
+    if not s then return {}, 'No failed first ballot.' end
+    if votePassed or s.final then return {}, 'No failed first ballot.' end
     -- The previous-government placards and status buttons cover ordinary
     -- eligibility. Physical effects and exceptions are the table's call.
     local living = 0
@@ -2028,13 +2029,13 @@ function runoffTargets()
     local previousC = closestPlayer(getObjectFromGUID(PREV_CHANCELOR_GUID),players,18)
     local targets = {}
     for _,color in ipairs(players) do
-        if s.nein[color] and color ~= s.pres and color ~= s.chan
+        if color ~= s.pres and color ~= s.chan and color ~= s.replacement
             and (playerStatus[color] or 1) <= 2 and not shxUnpopular(color)
             and color ~= previousP and color ~= previousC then
             table.insert(targets,color)
         end
     end
-    return targets, 'No eligible Nein voters.'
+    return targets, 'No other eligible Chancellor.'
 end
 
 local function noteFailedTicket(pres,chan,result)
@@ -2097,7 +2098,6 @@ resumeRunoff = function(s)
     -- Older saves may have been taken while a response panel was open.
     if s.phase == 'settling' then s.final = true end
     if s.phase ~= 'advanced' and s.phase ~= 'revote' and s.phase ~= 'manual' then s.phase = 'returning' end
-    s.nein = s.nein or {}
     runoff = s
     disableVote, blockDraw, votePassed = s.phase == 'returning', false, false
     if disableVote then Wait.time(function() finishFailedVote(s) end,5) end
@@ -2152,16 +2152,14 @@ function runoffResolve(color)
         president.setVar('lastPres',s.pres)
         giveObjectToPlayer(president,s.pres,{forward=11,right=0,up=0,forceHeight=2.2},NO_ROT,false,true)
     end
-    shxNoPolicy()
-    s.phase = 'revote'
+    shxNoPolicy(true)
+    s.phase,s.replacement = 'revote',color
     return true
 end
 
 local function failedVote(pres,chan,revote)
     if options.scriptedVoting and started and getObjectFromGUID('a0ae63') then
-        local nein = {}
-        for _,color in ipairs(players) do if votes[color] == -1 then nein[color] = true end end
-        resumeRunoff({phase='returning',pres=pres,chan=chan,nein=nein,tracker=trackerPosition(),
+        resumeRunoff({phase='returning',pres=pres,chan=chan,tracker=trackerPosition(),
             final=revote})
     else
         noteFailedTicket(pres,chan,'Downvoted')
@@ -2551,6 +2549,7 @@ function getChan()
 end
 
 function onPlayerChangedColor(color)
+	shxCheckOracleSeat()
 	refreshUI()
 	if started then
 		if color ~= 'Grey' and color ~= 'Black' then
@@ -4876,7 +4875,7 @@ do
                     local label = release and 'Release' or 'Play'
                     if found and oldLabel and oldLabel ~= label then card.removeButton(found) found=false end
                     if not found then
-                        local tip = item.name=='Runoff' and 'Right-click for eligible players who downvoted' or ''
+                        local tip = item.name=='Runoff' and 'Right-click for eligible Chancellors' or ''
                         if item.name=='Blackmailer' then tip='Right-click to end an active Blackmailed effect' end
                         if item.name=='Wager' then tip='Right-click if the government enacted no policy' end
                         if release then tip='Release to top of policy deck' end
@@ -4892,13 +4891,13 @@ do
     -- Use the ordered physical deck as a revision key. If anyone draws or
     -- shuffles during a private dialog, never apply the choice to another deck.
     local function policies()
-        if not runoffBeforeVoting() then return nil,'Oracle must be played before voting with no policies in play.' end
         local d = getDeckFromZoneByGUID(DRAW_ZONE_GUID)
         if not d then return nil,'Check the policy deck.' end
         if d.held_by_color or not d.is_face_down or d.getQuantity() < 4 then
             return nil,'Oracle needs a single face-down deck with at least four policies.'
         end
         local tiles, signature = d.getObjects(), {d.getGUID()}
+        if #tiles ~= d.getQuantity() then return nil,'Check the policy deck.' end
         for _,item in ipairs(tiles) do
             local t = item.description
             if t ~= FASCISTPOLICY_STRING and t ~= LIBERALPOLICY_STRING and t ~= GREYPOLICY_STRING then
@@ -5060,36 +5059,121 @@ do
         end
     end
 
-    -- With a helper, only the owner gets the policy information. The helper
-    -- gets the two actions and can carry out the owner's choice by voice.
+    -- Hotseat may keep its HUD bound to the original host seat or Grey.
+    -- Only address that shared client while the intended player has control.
+    local function privateViewers(user,color)
+        if not receiptSeat(user,color) then return color end
+        if Turns.turn_color~=color then return nil end
+        local localColors = {}
+        for _,other in ipairs(players) do
+            local occupant = seat(other)
+            if occupant and occupant.steam_id==user.steam_id then
+                table.insert(localColors,other)
+            end
+        end
+        if user.host then table.insert(localColors,'Host') end
+        return table.concat(localColors,'|')
+    end
+
+    -- A reading lasts only for this reveal. Never put the faces or a deck
+    -- signature in savedAbilityPlays, chat, or the public action log.
+    local reading
+    local function hideOracle()
+        if not reading or not reading.shown then return end
+        reading.shown = false
+        UI.setAttribute('shxOracle','active','false')
+        UI.setAttribute('shxOracle','visibility',' ')
+        UI.setValue('shxOracleOwner','')
+        for _,index in ipairs({1,4}) do
+            UI.setAttribute('shxOracle'..index,'uvRect','0.75 0 0.25 0.5')
+            UI.setValue('shxOracleName'..index,'')
+        end
+    end
+
+    local function clearOracle()
+        hideOracle()
+        reading = nil
+    end
+
+    local function checkOracle()
+        local r = reading
+        if not r then return end
+        local user = seat(r.actor)
+        if not started or not user or user.steam_id~=r.id or receiptSeat(user,r.actor)~=r.shared then
+            return clearOracle()
+        end
+        local deck,key,tiles = policies()
+        if not deck or key~=r.revision then
+            clearOracle()
+            return warn(r.actor,'Deck changed. No swap.')
+        end
+        return user,deck,tiles
+    end
+
+    local function resolveOracle(r,swap)
+        if not r or r~=reading then return end
+        local user,deck,tiles = checkOracle()
+        if not user or not privateViewers(user,r.actor) then return end
+        clearOracle()
+        if swap and not exchange(deck,tiles) then warn(r.actor,'Check the policy deck.') end
+    end
+
+    function shxOracleChoose(player,_,id)
+        local r = reading
+        if not r then return end
+        if not r.shown or player.steam_id~=r.id then return end
+        if not r.shared and player.color~=r.actor then return end
+        if id=='shxOracleSwap' or id=='shxOracleKeep' then
+            resolveOracle(r,id=='shxOracleSwap')
+        end
+    end
+
+    local function showOracle()
+        local r = reading
+        if not r then return end
+        local user,_,tiles = checkOracle()
+        if not user then return end
+        local viewers = privateViewers(user,r.actor)
+        if not viewers then return hideOracle() end
+        -- Extra spectator seats share Grey, which is never a private XML
+        -- target. Retain a player-addressed picker for those and older saves.
+        if greyPlayer(r.actor) or not UI.getAttribute or not UI.getAttribute('shxOracle','id') then
+            r.picker = true
+            local prompt = 'Oracle  •  1: '..tiles[1].description..'    4: '..tiles[4].description
+            return ask(r.actor,prompt,{'Keep order','Swap first and fourth'},function(choice)
+                resolveOracle(r,choice=='Swap first and fourth')
+            end)
+        end
+        UI.setAttribute('shxOracle','visibility',viewers)
+        UI.setValue('shxOracleOwner','Private to '..r.actor)
+        for _,index in ipairs({1,4}) do
+            local name = tiles[index].description
+            -- First row of the board's 4x2 sheet, from the lower-left UV origin.
+            local x = name==LIBERALPOLICY_STRING and '0' or name==FASCISTPOLICY_STRING and '0.25' or '0.75'
+            UI.setAttribute('shxOracle'..index,'uvRect',x..' 0.5 0.25 0.5')
+            UI.setValue('shxOracleName'..index,name)
+        end
+        r.shown = true
+        UI.setAttribute('shxOracle','active','true')
+    end
+
     local function oracle(actor,helper)
-        local deck,revision,tiles = policies()
+        if reading and not reading.picker and checkOracle() and reading.actor~=actor then
+            return warn(helper,'Finish the current Oracle choice first.')
+        end
+        local deck,revision = policies()
         if not deck then return warn(helper,revision) end
         local user = seat(actor)
         if not user then return end
-        local id = user.steam_id
-        local prompt = 'Oracle  •  1: ' .. tiles[1].description .. '    4: ' .. tiles[4].description
+        clearOracle()
+        reading = {actor=actor,id=user.steam_id,shared=receiptSeat(user,actor),revision=revision}
         announce(actor .. ' played Oracle.')
-        if helper ~= actor then
-            local shared = receiptSeat(user,actor)
-            if shared then
-                table.insert(game.receipts,{id=id,seat=shared,text=prompt})
-            else user.print(prompt) end
-            prompt = 'Oracle  •  ' .. actor
-        end
-        ask(helper,prompt,{'Keep order','Swap first and fourth'},function(choice)
-            if choice ~= 'Swap first and fourth' then return end
-            if not seat(actor) or seat(actor).steam_id ~= id then return end
-            local current,key,now = policies()
-            if not current or key ~= revision then return warn(helper,'Deck changed. No swap.') end
-            if not exchange(current,now) then warn(helper,'Check the policy deck.') end
-        end)
+        showOracle()
     end
 
     local function pactmaker(p)
         local actor, other = seat(p.actor), seat(p.target)
         if not actor or not other or p.actor == p.target then return warn(p.helper,'Choose another connected player.') end
-        if not allPolicyCardsKnown() then return warn(p.helper,'Finish the current policies first.') end
         local deck, pool = available()
         if type(pool) ~= 'table' then return warn(p.helper,pool) end
         if not deck then return warn(p.helper,'Check the effects deck.') end
@@ -5235,9 +5319,54 @@ do
         return true
     end
 
+    -- Scriptless copies leave both real ballots in each player's hand. In
+    -- particular, a Conspirator vote must never complete a government ballot.
+    local pairMarker = 'Conspirator ballot'
+    local function placePairVote(p,color,answer)
+        local guid = (answer=='Yes' and jaCardGuids or neinCardGuids)[color]
+        local source = guid and getObjectFromGUID(guid)
+        local dest = source and destination(color)
+        if not dest then return end -- the private choice still works on a crowded table
+        local data = JSON.decode(source.getJSON())
+        data.GUID,data.States,data.LuaScript,data.LuaScriptState,data.XmlUI = nil,nil,'','',''
+        data.Nickname,data.Description,data.GMNotes = 'Conspirator','',pairMarker
+        data.Locked,data.Tooltip,data.HideWhenFaceDown,data.Hands = true,false,true,false
+        local card = spawnObjectJSON({json=JSON.encode(data),position=dest.position,
+            rotation=dest.rotation,sound=false})
+        if card then
+            card.interactable=false
+            p.ballots=p.ballots or {}
+            p.ballots[color]=card.getGUID()
+        end
+    end
+
+    local function clearPairVotes(ballots)
+        for _,guid in pairs(ballots or {}) do
+            local o=getObjectFromGUID(guid)
+            if o and o.getGMNotes()==pairMarker then o.destruct() end
+        end
+    end
+
+    local function revealPairVotes(p)
+        local ballots=p.ballots
+        if not ballots then return end
+        p.ballots=nil
+        for _,guid in pairs(ballots) do
+            local o=getObjectFromGUID(guid)
+            if o and o.getGMNotes()==pairMarker then o.setRotation({0,o.getRotation().y,0}) end
+        end
+        -- Presentation only. Both votes are already public and rewards can
+        -- be chosen immediately, with no time limit.
+        Wait.time(function() clearPairVotes(ballots) end,4)
+    end
+
     local function finishRequest(p)
         for i,entry in ipairs(game.pending) do
-            if entry == p then table.remove(game.pending,i) return end
+            if entry == p then
+                if p.ballots then clearPairVotes(p.ballots) end
+                table.remove(game.pending,i)
+                return
+            end
         end
     end
 
@@ -5259,22 +5388,10 @@ do
         if not user then return end
         local text = 'Blackmailer  •  ' .. (summary or (p.actor .. ' demands ' .. p.demand))
         if receiptSeat(user,color) then
-            if Turns.turn_color~=color then return end
-            -- Hotseat renders XML as the original local seat, even after
-            -- End Turn. Restrict the label to this one shared client and
-            -- only populate it while the intended seat controls the screen.
-            local localColors = {}
-            for _,other in ipairs(players) do
-                local occupant = seat(other)
-                if occupant and occupant.steam_id==user.steam_id then
-                    table.insert(localColors,other)
-                end
-            end
-            -- The Hotseat HUD can stay bound to the host's initial Grey
-            -- spectator view. Include only this shared host, never all Grey.
-            if user.host then table.insert(localColors,'Host') end
+            local viewers = privateViewers(user,color)
+            if not viewers then return end
             noticeSeat = color
-            UI.setAttribute('shxDemand','visibility',table.concat(localColors,'|'))
+            UI.setAttribute('shxDemand','visibility',viewers)
             UI.setValue('shxDemand',text)
             UI.setAttribute('shxDemand','active','true')
         else
@@ -5284,6 +5401,15 @@ do
 
     function onPlayerTurn(player)
         if noticeSeat and player.color~=noticeSeat then clearDemand() end
+        if reading and reading.shared and player.color~=reading.actor then hideOracle() end
+    end
+
+    function shxCheckOracleSeat()
+        if reading then checkOracle() end
+    end
+
+    function onPlayerDisconnect(player)
+        if reading and player.steam_id==reading.id then clearOracle() end
     end
 
     function shxBlackmailDue()
@@ -5797,23 +5923,44 @@ do
         return found
     end
 
+    local function policyOnTrack(lists)
+        return #lists.liberalPlayedList+#lists.liberalNotUsedList>lastLiberalPlayed
+            or #lists.fascistPlayedList+#lists.fascistNotUsedList>lastFascistPlayed
+    end
+
+    -- Voting and drawing do not settle a bet. Also check the physical tracks
+    -- and discards while the scripted policy check is still waiting to run.
+    local function wagerOpen(pres,chan,round)
+        if not started or not pres or not chan or topdeck or shxBlackmailDue()
+            or (disableVote and not votePassed) or runoffPending() then return false end
+        local zone = getObjectFromGUID(topdeck_zone_guid)
+        if zone and inTable(zone.getObjects(),getObjectFromGUID(ELECTION_TRACKER_GUID)) then return false end
+        if round.closed and round.pres==pres and round.chan==chan then return false end
+        local lists = getPolicyCardStatus(false)
+        return not policyOnTrack(lists) and not (round.discards and #lists.discardList>=round.discards+3)
+    end
+
     local function startWager(actor,helper,card)
+        local state = game
+        if not state then return end
         local pres,chan = getPres(),getChan()
-        if not runoffBeforeVoting() or not pres or not chan then return warn(helper,'Before voting only.') end
+        local round = state.wagerRound
+        if not wagerOpen(pres,chan,round) then return warn(helper,'No open government to bet on.') end
         if actor==pres or actor==chan then return warn(helper,'You are in this government.') end
-        local epoch,id = game.election,seat(actor).steam_id
+        local id = seat(actor).steam_id
         card=card or publicWager()
         local guid = card and card.getGUID()
         ask(helper,'Wager  •  '..actor,{'Liberal','Fascist'},function(side)
-            if not sameSeat(actor,id) or game.election~=epoch or not runoffBeforeVoting()
+            if game~=state or not sameSeat(actor,id) or state.wagerRound~=round or not wagerOpen(pres,chan,round)
                 or pres~=getPres() or chan~=getChan() or guid and not wagerCard(guid) then
                 return warn(helper,'Check the government and Wager.')
             end
-            for _,bet in ipairs(game.wagers) do
+            for _,bet in ipairs(state.wagers) do
                 if bet.actor==actor then return warn(helper,'Already wagered.') end
                 if bet.card==guid then guid=nil end -- a copied play has no claim on the original
             end
-            table.insert(game.wagers,{actor=actor,id=id,side=side,pres=pres,chan=chan,card=guid})
+            table.insert(state.wagers,{actor=actor,id=id,side=side,pres=pres,chan=chan,card=guid,
+                voted=votePassed or round.discards~=nil})
             announce(actor..' wagered '..side..'.')
         end)
     end
@@ -5832,8 +5979,9 @@ do
         announce(bet.actor..' takes Wager back as a free ability.')
     end
 
-    function shxNoPolicy()
-        if not game or #game.wagers==0 then return end
+    function shxNoPolicy(newTicket)
+        if not game then return end
+        game.wagerRound = newTicket==true and {} or {closed=true,pres=getPres(),chan=getChan()}
         local bets = game.wagers
         game.wagers = {}
         for _,bet in ipairs(bets) do refund(bet) end
@@ -5850,8 +5998,9 @@ do
             if pres~=color then return shxNextGovernment() end
         end
         for _,bet in ipairs(state.wagers) do
-            if bet.voted and bet.pres~=color then return shxNoPolicy() end
+            if bet.voted and bet.pres~=color then return shxNoPolicy(true) end
         end
+        if state.wagerRound.pres and state.wagerRound.pres~=color then state.wagerRound={} end
     end
 
     local function sameTicket(bet,pres,chan)
@@ -5862,6 +6011,12 @@ do
 
     function shxWagerBallot(ballot)
         if not game then return end
+        local round=game.wagerRound
+        if round.closed or round.pres then
+            game.wagerRound={pres=ballot.pres,chan=ballot.chan}
+        else
+            round.pres,round.chan=ballot.pres,ballot.chan
+        end
         for i=#game.wagers,1,-1 do
             local bet = game.wagers[i]
             if bet.voted or not sameTicket(bet,ballot.pres,ballot.chan) then
@@ -5873,26 +6028,31 @@ do
     end
 
     function shxWagerDraw()
-        if not game or #game.wagers==0 then return end
+        if not game then return end
         local n = #getPolicyCardStatus(false).discardList
+        -- Preserve this baseline even when the first bet comes after Draw 3.
+        local round=game.wagerRound
+        local pres,chan=getPres(),getChan()
+        if round.pres and (round.pres~=pres or round.chan~=chan) then
+            round={}
+            game.wagerRound=round
+        end
+        round.pres,round.chan,round.discards=pres,chan,n
         for i=#game.wagers,1,-1 do
             local bet = game.wagers[i]
             if not sameTicket(bet,getPres(),getChan()) then
                 refund(table.remove(game.wagers,i))
             else
-                bet.discards,bet.voted,bet.chan = n,true,getChan()
+                bet.voted,bet.chan = true,chan
             end
         end
     end
 
     function shxCheckDiscard(lists)
         if not game then return end
-        for _,bet in ipairs(game.wagers) do
-            if bet.discards and #lists.discardList >= bet.discards+3
-                and #lists.liberalPlayedList+#lists.liberalNotUsedList<=lastLiberalPlayed
-                and #lists.fascistPlayedList+#lists.fascistNotUsedList<=lastFascistPlayed then
-                return shxNoPolicy() -- Naysayer or a veto, before a possible reshuffle
-            end
+        local start = game.wagerRound.discards
+        if start and #lists.discardList>=start+3 and not policyOnTrack(lists) then
+            return shxNoPolicy() -- Naysayer or a veto, before a possible reshuffle
         end
     end
 
@@ -5946,7 +6106,7 @@ do
             announce(color..' gained Unpopular from Wager.')
         end
         state.nextUnpopular={}
-        shxNoPolicy()
+        shxNoPolicy(true)
     end
 
     -- Drawing by GUID keeps the other card private even if the deck is
@@ -6036,6 +6196,7 @@ do
         if not game then return end
         for _,item in pairs(game.unpopular) do item.expiring=true end
         if topdeck then return shxNoPolicy() end
+        game.wagerRound={closed=true,pres=getPres(),chan=getChan()}
         local bets = game.wagers
         game.wagers = {}
         for _,bet in ipairs(bets) do
@@ -6209,14 +6370,28 @@ do
     end
 
     local function conspiratorDraw(p,color)
-        -- The empty-hand fallback belongs to the lone betrayer only.
-        local n = p.answers[p.actor]=='Cooperate' and p.answers[p.other]=='Cooperate' and 2 or 3
+        local n = p.answers[p.actor]=='Yes' and p.answers[p.other]=='Yes' and 2 or 3
         return sampleAbilities(p,color,n),n
     end
 
     local function reward(p,color)
         local prize = p.prizes[color]
         if not prize then return end
+        -- Commit to one path before showing any names. Reply resumes that
+        -- path, even after a save, so a player cannot preview both offers.
+        if prize.choose and #unused(prize.choose)>0 then
+            return ask(color,'Conspirator  •  Choose a reward',{'Steal an ability','Draw three'},function(choice)
+                if not canRead(color) or not currentRequest(p) or p.prizes[color]~=prize or not prize.choose then return end
+                if choice=='Steal an ability' then
+                    prize.from=prize.choose
+                elseif not sampleAbilities(p,color,3) then
+                    return warn(color,'Need three abilities. Use Reply to choose again.')
+                end
+                prize.choose=nil
+                reward(p,color)
+            end)
+        end
+        prize.choose=nil
         local items = prize.from and unused(prize.from) or {}
         if #items == 0 then
             prize.from = nil
@@ -6240,16 +6415,17 @@ do
         local a,b = p.actor,p.other
         local first,second = p.answers[a],p.answers[b]
         if not first or not second then return end
+        revealPairVotes(p)
         announce(a .. '  •  ' .. first .. '     ' .. b .. '  •  ' .. second)
-        if first == 'Betray' and second == 'Betray' then return finishRequest(p) end
+        if first == 'No' and second == 'No' then return finishRequest(p) end
         p.stage,p.prizes = 'reward',{}
         if first == second then
             p.prizes[a],p.prizes[b] = {},{}
             conspiratorDraw(p,a)
             conspiratorDraw(p,b)
         else
-            local winner = first == 'Betray' and a or b
-            p.prizes[winner] = {from=winner==a and b or a}
+            local winner = first == 'No' and a or b
+            p.prizes[winner] = {choose=winner==a and b or a}
         end
         offerChoice(p,a)
         offerChoice(p,b)
@@ -6292,9 +6468,10 @@ do
                 continueBallot()
             end)
         elseif stage == 'choose' and not p.answers[color] then
-            ask(color,'Conspirator  •  ' .. color,{'Cooperate','Betray'},function(answer)
+            ask(color,'Conspirator  •  Place your vote face down',{'Yes','No'},function(answer)
                 if not valid() or p.answers[color] then return end
                 p.answers[color] = answer
+                placePairVote(p,color,answer)
                 revealPair(p)
             end)
         elseif stage == 'reward' then reward(p,color) end
@@ -6318,6 +6495,10 @@ do
             if not valid then return warn(color,'Seats changed. Settle Blackmailer by hand.') end
             if cancel or color~=due.other then return warn(color,'Waiting for ' .. due.other .. ' to pay.') end
             return offerChoice(due,color)
+        end
+        if reading and reading.actor==color then
+            if cancel then return clearOracle() end
+            return showOracle()
         end
         local p = findRequest(color)
         if not p then
@@ -6350,7 +6531,6 @@ do
         local election,id = game.election,seat(actor).steam_id
         local blackmail = name == 'Blackmailer'
         if blackmail and not runoffBeforeVoting() then return warn(helper,'Before voting only.') end
-        if not blackmail and not allPolicyCardsKnown() then return warn(helper,'Finish the current policies first.') end
         local candidates = {}
         for _,color in ipairs(seats(actor)) do
             if not blackmail or voter(color) then candidates[#candidates+1] = color end
@@ -6537,6 +6717,10 @@ do
     local lastTurn = nil
     maintain = function()
         if not game then return end
+        if reading then
+            if reading.shared and Turns.turn_color~=reading.actor then hideOracle() end
+            checkOracle()
+        end
         if #game.blackmails>0 then blackmail.maintain() end
         if started and getObjectFromGUID('a0ae67') then
             checkDeaths()
@@ -6568,6 +6752,7 @@ do
         if turn ~= lastTurn then
             clearDemand()
             lastTurn = turn
+            if reading and reading.shared and reading.actor==turn and not reading.shown then showOracle() end
             if #game.blackmails>0 then blackmail.handoff(turn) end
             local p = turn and findRequest(turn)
             if p and seat(turn) and receiptSeat(seat(turn),turn) then
@@ -6661,7 +6846,7 @@ do
             releasePolicy(helper,name=='Recycle',true)
         elseif name == 'Draws' then
             return shxMyPactmakerDraws(helper)
-        elseif name == 'Nein' then
+        elseif name == 'Eligible' or name == 'Nein' then
             showRunoffChoices(helper)
         elseif name == 'History' then
             if not options.voteHistory then return warn(helper,'Vote history is off.') end
@@ -6691,18 +6876,34 @@ do
 
     function setupAbilityPlays(saved)
         saved = saved or {}
-        game = {receipts=saved.receipts or {},free=saved.free or {},pending=saved.pending or {},
-            wagers=saved.wagers or {},wins=saved.wins or {},unpopular=saved.unpopular or {},
+        local state = {receipts=saved.receipts or {},free=saved.free or {},pending=saved.pending or {},
+            wagers=saved.wagers or {},wagerRound=saved.wagerRound or {},
+            wins=saved.wins or {},unpopular=saved.unpopular or {},
             nextUnpopular=saved.nextUnpopular or {},playedBy=saved.playedBy or {},
             deaths=saved.deaths or {},deathSeq=saved.deathSeq or 0,wasDead=saved.wasDead or {},enchants=saved.enchants or {},
             blackmails=saved.blackmails or {},blackmailLog=saved.blackmailLog or {},
             blackmailSeq=saved.blackmailSeq or 0,blackmailPres=saved.blackmailPres,
             stash=saved.stash,election=saved.election or 0,ballot=saved.ballot}
-        if game.ballot then
+        game = state
+        if not saved.wagerRound and state.wagers[1] then
+            local bet=state.wagers[1]
+            state.wagerRound={pres=bet.pres,chan=bet.chan,discards=bet.discards}
+        end
+        local pairVotes={}
+        for _,p in ipairs(state.pending) do
+            if p.kind=='Conspirator' then
+                for color,answer in pairs(p.answers) do
+                    if answer=='Cooperate' then p.answers[color]='Yes'
+                    elseif answer=='Betray' then p.answers[color]='No' end
+                end
+                for _,guid in pairs(p.ballots or {}) do pairVotes[guid]=true end
+            end
+        end
+        if state.ballot then
             disableVote,votePassed,blockDraw = true,false,false
         else
             -- A v3 midgame save can contain an unanswered pre-vote choice.
-            for _,p in ipairs(game.pending) do
+            for _,p in ipairs(state.pending) do
                 if p.kind=='Blackmailer' and p.demand then
                     if p.demand=='Ja' then p.demand='Upvote' elseif p.demand=='Nein' then p.demand='Downvote' end
                     p.stage='waiting'
@@ -6710,16 +6911,23 @@ do
             end
         end
         clearDemand()
+        clearOracle()
         lastTurn = nil
         dialogs, visible = {}, {}
-        blackmail.reset(game)
+        blackmail.reset(state)
         for name,guid in pairs(refs) do
             local ref = getObjectFromGUID(guid)
             if ref then bindReference(name,ref) end
         end
-        for _,o in ipairs(getObjects()) do track(o) end
-        if game.stash then
-            local tile = getObjectFromGUID(game.stash.guid)
+        for _,o in ipairs(getObjects()) do
+            if o.tag=='Card' and o.getGMNotes()==pairMarker then
+                if pairVotes[o.getGUID()] then o.interactable=false else o.destruct() end
+            else
+                track(o)
+            end
+        end
+        if state.stash then
+            local tile = getObjectFromGUID(state.stash.guid)
             if tile then freezePolicy(tile) end
         end
         Wait.time(refresh,0.25,-1)

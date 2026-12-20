@@ -130,11 +130,22 @@ class GalleryBuild(unittest.TestCase):
         table = assemble(gallery=True)
         data = json.loads(top(table, GALLERY_GUID)["LuaScriptState"])
         text = {c["id"]: c["text"] for c in data["sets"][0]["cards"]}
-        self.assertIn("Both Cooperate — Each draws two random abilities", text["conspirator"])
-        self.assertIn("draws three and keeps one free if they have none", text["conspirator"])
+        self.assertIn("place a vote card face down, then reveal at the same time.", text["conspirator"])
+        self.assertIn("Both Yes — Each draws two random abilities", text["conspirator"])
+        self.assertIn("One No — The No player steals an ability from the Yes player", text["conspirator"])
+        self.assertIn("or draws three cards from the ability deck and keeps one as a free ability.",
+                      text["conspirator"])
+        self.assertTrue(text["conspirator"].endswith("Both No — Neither gets anything."))
+        self.assertTrue(text["wager"].startswith("[You cannot be in this government.] Publicly bet"))
+        self.assertIn("keep them. You may play one of those as a free ability.", text["wager"])
         self.assertIn("gain the Unpopular effect at the start of the next round", text["wager"])
-        self.assertIn("Target a different eligible Chancellor who downvoted.", text["runoff"])
-        self.assertIn("Look at the first and fourth policy tiles of the policy deck.", text["oracle"])
+        self.assertEqual(text["runoff"], "[Right after a failed election,] Target a different eligible "
+                         "Chancellor and have the table vote again.")
+        self.assertEqual(text["oracle"], "[When there are four or more policies in the policy deck,] "
+                         "look at the first and fourth policy tiles of the policy deck. You may swap them.")
+        self.assertEqual(text["pactmaker"], "You and target player, place a random artifact on each other.")
+        self.assertIn("Place the policy tile you would discard face down on Smuggler", text["smuggler"])
+        self.assertIn("[Before voting], you may place it face down on top of the policy deck.", text["smuggler"])
         self.assertEqual("Target another player. They gain the Blackmailed effect.", text["blackmailer"])
         row = data["sets"][0]["cards"][3]
         self.assertEqual(["blackmailed"], row["uses"])
@@ -150,7 +161,7 @@ class GalleryBuild(unittest.TestCase):
         self.assertNotIn("uses", row["versions"][0])
         self.assertIn("puppet", {p.stem: spec for p, spec in additions()}["runoff"]["symbols"])
         self.assertEqual(text["benefactor"], "[Right after another player reveals an ability,] "
-                         "draw a random enchantment and equip it to their ability.")
+                         "Equip a random enchantment to their ability.")
 
     def test_reject_bad_registrations(self):
         for invalid in ("path", "duplicate", "missing", "link", "joke", "invalid", "repeat"):

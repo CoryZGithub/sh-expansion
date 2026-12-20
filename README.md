@@ -4,15 +4,15 @@
 
 **Want to improve the game?** [Fork the project, build the table and send a change](CONTRIBUTING.md). You can start with this repository and the original Workshop table. No saved game is required.
 
-**Want to host?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.2.3](CHANGELOG.md).
+**Want to host?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.2.4](CHANGELOG.md).
 
 This project builds on Workshop table `1722851473`, Consolidator Edition 112, expansion 1.12.10. The original Workshop file stays intact.
 
 ## Try Community Sets
 
-![Dekko’s nine ability cards in v5.2.3](assets/abilities/community-gallery-v5-2-3.png)
+![Dekko’s nine ability cards in v5.2.4](assets/abilities/community-gallery-v5-2-4.png)
 
-**Joining a game?** The host loads v5.2.3. Find the green panel beside the player tribute and click **Open album** to read cards privately. The table starts with 60 standard abilities. Before **Start** or **Start Draft**, the host or a promoted player can click **Set OFF** to add Dekko’s nine, then click **IN** on any card they want to leave out. You can keep reading the album after the deal.
+**Joining a game?** The host loads v5.2.4. Find the green panel beside the player tribute and click **Open album** to read cards privately. The table starts with 60 standard abilities. Before **Start** or **Start Draft**, the host or a promoted player can click **Set OFF** to add Dekko’s nine, then click **IN** on any card they want to leave out. You can keep reading the album after the deal.
 
 **Picking a Blackmailer version?** In the album select **Blackmailer**. Click **v2 · Three rounds** to preview the older print. Only **Use v1 · One vote** changes the shared choice. The [two versions](additions/Playing.md#blackmailer) share one ability slot. The default v2 adds a Blackmailed effect with a three-round counter. The one-vote v1 keeps the payment prompt immediately after votes are revealed.
 
@@ -28,12 +28,12 @@ Build the saved game locally from your copy of the Workshop table. The repositor
    python tools/expansion.py check --host
    ```
 
-3. Copy `build/host/TS_Save_1055692.json` to `Documents/My Games/Tabletop Simulator/Saves`. If that slot is taken, give the copy another unused `TS_Save_<number>.json` filename. Keep your existing saves.
-4. Open **Games → Saved Games → Secret Hitler Expansion v5.2.3** in a normal lobby. To leave every seat open, choose Grey. A Project Folder link is only needed for live script editing.
+3. Copy `build/host/TS_Save_1055696.json` to `Documents/My Games/Tabletop Simulator/Saves`. If that slot is taken, give the copy another unused `TS_Save_<number>.json` filename. Keep your existing saves.
+4. Open **Games → Saved Games → Secret Hitler Expansion v5.2.4** in a normal lobby. To leave every seat open, choose Grey. A Project Folder link is only needed for live script editing.
 
 **Where are the rankings?** The black scoreboard uses [Sionar’s SHStats](https://github.com/sionar/SHStats), the same service as the original Workshop table. Open **Overall Leaderboard**, then click **Show all stats** for the seven columns. See [leaderboard and player stats](#leaderboard-and-player-stats) for filters and recording.
 
-**Did an election stall?** On v5.2.3 the host or a promoted player can type `roundcheck` in game chat. Only the sender sees the report. It checks the current vote, placards, tracker and policy piles without revealing card faces or changing the round. If a failure persists after the five-second ballot return, capture the reply before moving pieces. See [election checks](core/Scripting.md#election-checks) and the [changelog](CHANGELOG.md), also available in **Notebook → Changelog**.
+**Did an election stall?** On v5.2.4 the host or a promoted player can type `roundcheck` in game chat. Only the sender sees the report. It checks the current vote, placards, tracker and policy piles without revealing card faces or changing the round. If a failure persists after the five-second ballot return, capture the reply before moving pieces. See [election checks](core/Scripting.md#election-checks) and the [changelog](CHANGELOG.md), also available in **Notebook → Changelog**.
 
 **Have a set idea?** Start with one moment at the table. Say when the card can be played, who chooses, and what the other players see. Read [how sets and supporting pieces fit together](sets/README.md#how-another-set-fits), see [a sample card](additions/oracle.json), or explore [all nine plays](additions/Playing.md).
 
@@ -55,7 +55,7 @@ Describe what happens in ordinary language. A name, when it can be played, what 
 
 ## Leaderboard and player stats
 
-The v5.2.3 album includes the scoreboard in both the linked and standalone host saves. Earlier installations may also have **Secret Hitler Expansion v5.2.2 - Leaderboard** in slot 1055691.
+The v5.2.4 album includes the scoreboard in both the linked and standalone host saves. Earlier installations may also have **Secret Hitler Expansion v5.2.2 - Leaderboard** in slot 1055691.
 
 The Workshop defaults are **Expansion**, **10 players**, **Season 2** and **Any** date. Click the player count for other sizes or **Any**. Set the season to **All** to include older games. **Min Games** filters the results. **Starting Rank** chooses the first row of the ten shown.
 
@@ -69,19 +69,19 @@ If TTS asks for network access, the scoreboard uses `https://shstats.herokuapp.c
 
 ## Local development
 
-Open **Games → Saved Games → Secret Hitler Expansion v5.2.3** for the latest local table. It starts undealt with 60 abilities and Dekko switched off. The [set album](sets/README.md) uses Steam Cloud images for all nine abilities, the alternate Blackmailer and its linked effect. Both Blackmailer versions use the same [portrait](assets/abilities/art/anime/README.md). The [Blackmailed effect](assets/abilities/blackmailed-lace-v5-2-1.png) still counts the round of play as the first round. Pactmaker’s artifacts remain on the table.
+Open **Games → Saved Games → Secret Hitler Expansion v5.2.4** for the latest local table. It starts undealt with 60 abilities and Dekko switched off. The [set album](sets/README.md) uses Steam Cloud images for all nine abilities, the alternate Blackmailer and its linked effect. Both Blackmailer versions use the same [portrait](assets/abilities/art/anime/README.md). The [Blackmailed effect](assets/abilities/blackmailed-lace-v5-2-1.png) still counts the round of play as the first round. Pactmaker’s artifacts remain on the table.
 
 The [build commands](#commands) generate these files locally. Install one copy per save slot.
 
 | Build option | Output | Use |
 | --- | --- | --- |
-| `--latest` | `build/TS_Save_1055692.json` | Linked album for editing the table. Click **Set OFF** before Start to include all nine cards. |
-| `--host` | `build/host/TS_Save_1055692.json` | Standalone album for another host. The scripts are embedded. |
-| `--multiplayer` | `build/TS_Save_1055695.json` | Fixed 69-card deck with hosted images and no album. |
-| `--practice` | `build/TS_Save_1055694.json` | Ten-seat Hotseat test with the nine new cards in State 2. Reload for a new deal. |
-| No option | `build/TS_Save_1055693.json` | Local development game with all nine additions. |
+| Default or `--latest` | `build/TS_Save_1055696.json` | Linked album for editing the table. Click **Set OFF** before Start to include all nine cards. |
+| `--host` | `build/host/TS_Save_1055696.json` | Standalone album for another host. The scripts are embedded. |
+| `--multiplayer` | `build/TS_Save_1055699.json` | Fixed 69-card deck with hosted images and no album. |
+| `--practice` | `build/TS_Save_1055698.json` | Ten-seat Hotseat test with the nine new cards in State 2. Reload for a new deal. |
+| `--development` | `build/TS_Save_1055697.json` | Local development game with all nine additions. |
 
-The three v5.2.3 builds without the album start from a 69-card ability deck with a single playable copy of each addition. State 1 has the plain face. State 2 adds a repeatable **Play** button when the card is public. Page 2 of the Expansion Tool offers the same actions for another seat. **Reply** reopens a private choice or repeats the Blackmailer demand for its target. **My draws** lists your received free abilities and Pactmaker draws. Right-click Runoff for a private shortlist without moving any pieces. The v3.1 multiplayer deck has 66 abilities. The [play guide](additions/Playing.md) shows both control layouts.
+The three v5.2.4 builds without the album start from a 69-card ability deck with a single playable copy of each addition. State 1 has the plain face. State 2 adds a repeatable **Play** button when the card is public. Page 2 of the Expansion Tool offers the same actions for another seat. **Reply** reopens a private choice or repeats the Blackmailer demand for its target. **My draws** lists your received free abilities and Pactmaker draws. Right-click Runoff for a private shortlist without moving any pieces. The v3.1 multiplayer deck has 66 abilities. The [play guide](additions/Playing.md) shows both control layouts.
 
 The [project manifest](tts/tts-project.json) links Global, its XML interface, 20 normal object scripts, the [practice attachment](tts/Runoff%20%E2%80%A2%20Reference%20%C2%B7%20a0ae63/Runoff%20%E2%80%A2%20Reference%20%C2%B7%20a0ae63.lua) and the [gallery controller](tts/Community%20Sets%20%C2%B7%20a0af10/Community%20Sets%20%C2%B7%20a0af10.lua). Each attachment loads only in its own save. The reserved `.invalid` URL identifies the local project. [Contained scripts](contained/) belong to objects in containers or alternate states. They are assembled into the full JSON separately.
 
@@ -102,24 +102,24 @@ python tools/expansion.py build --practice
 python tools/expansion.py check --practice
 python tools/expansion.py build --multiplayer
 python tools/expansion.py check --multiplayer
-python tools/expansion.py build --latest
-python tools/expansion.py check --latest
+python tools/expansion.py build --development
+python tools/expansion.py check --development
 python tools/expansion.py build --host
 python tools/expansion.py check --host
 python -m unittest discover -s tools -v
 ```
 
-The offline commands rebuild or verify the five v5.2.3 JSON files from the pinned local Workshop snapshot, project files and [new ability definitions](additions/README.md). The tests simulate votes, copies, privacy, manual changes and stale choices.
+The offline commands rebuild or verify the five v5.2.4 JSON files from the pinned local Workshop snapshot, project files and [new ability definitions](additions/README.md). The tests simulate votes, copies, privacy, manual changes and stale choices.
 
 For a Lua-only change, use the linked Project Folder and Save & Play on the development table. For deck changes, rebuild and load the full JSON. Save & Play restarts the table and cannot install a new deck entry by itself. Rebuilding starts from the pinned setup, so retain any in-game table edits separately.
 
 Running Save & Play after a deal can export that round’s individual ballots, policies and note boards. The builder recognizes those generated scripts and leaves them out of the pregame setup. Edit the generators in [Global](tts/Global/global.lua) to change future rounds.
 
-The [Steam manifest](assets/abilities/steam.json) pairs the 11 current Steam Cloud URLs with the SHA-256 hashes of their local PNGs. Keep the uploads in **SH Expansion** in TTS Cloud Manager so older saves still work. The builder checks the local hashes and never uploads artwork. All ten v5.2.3 ability prints and the existing v5.2.1 Blackmailed face matched their local PNGs pixel for pixel after downloading from Steam. The [renderer](tools/render_cards.cjs) typesets new text from the source illustrations and retains the 750 × 1050 output size.
+The [Steam manifest](assets/abilities/steam.json) pairs the 11 current Steam Cloud URLs with the SHA-256 hashes of their local PNGs. Keep the uploads in **SH Expansion** in TTS Cloud Manager so older saves still work. The builder checks the local hashes and never uploads artwork. The seven revised v5.2.4 prints matched their local PNGs pixel for pixel after downloading from Steam. Blackmailer, its alternate, Scavenger and the Blackmailed effect keep their earlier images. The [renderer](tools/render_cards.cjs) typesets new text from the source illustrations and retains the 750 × 1050 output size.
 
-Use `python tools/live_check.py --latest` to check v5.2.3. Use `python tools/live_check.py --multiplayer` for Multiplayer v5.2.3. When staging through the game, start from the last hosted setup. Swapping local and hosted images on the same sheet in one session can cause TTS to renumber only the first state of a card.
+Run `python tools/live_check.py` for a read-only check of the default v5.2.4 album. Use `--development` for the local fixed deck, `--multiplayer` for the hosted fixed deck or `--practice` after the Hotseat deal. The bundled TTS CLI checks active sources, the Expansion and Changelog pages, pregame decks and editor diagnostics. Detailed diagnostics go to `.local/diagnostics.json`. Set `TTS_CLI` only if the standard per-user executable is elsewhere.
 
-For a read-only inspection of the linked game, run `python tools/live_check.py` on the development table. Use `--practice` after the practice deal to check the nine local controls and the nine face-up cards. The bundled TTS CLI checks active sources, the Expansion and Changelog pages, pregame decks and editor diagnostics. Detailed diagnostics go to `.local/diagnostics.json`. Set `TTS_CLI` only if the standard per-user executable is elsewhere.
+When staging through the game, start from the last hosted setup. Swapping local and hosted images on the same sheet in one session can cause TTS to renumber only the first state of a card.
 
 The private snapshot in `.local/baseline` and generated files in `build` stay out of Git. If the snapshot is absent, the builder accepts the same verified Workshop revision from the standard Documents path. It stops on a changed revision so that the face rulings and script bindings can be compared deliberately.
 

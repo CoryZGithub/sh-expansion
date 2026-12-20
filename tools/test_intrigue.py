@@ -42,6 +42,9 @@ for _,color in ipairs(players) do
     end
     for _,label in ipairs({'Ja','Nein'}) do
         local c=inHand(who,label:sub(1,1)..who,label,'Ballot')
+        c.getJSON=function()
+            return {GUID=c.guid,CardID=label=='Ja' and 100 or 101,LuaScript='election',Description=label}
+        end
         c.getPosition=function() return {x=c.out and 12 or 0,y=0,z=0} end
         c.flip=function() c.is_face_down=not c.is_face_down end
         c.deal=function()
@@ -59,7 +62,25 @@ for i=4,6 do
     local ref=cardObject('a0ae6'..i,'Reference','Tile')
     ref.tag='Tile' ref.setLock(true)
 end
-function getObjects() return {oracle,pact,runoffCard,black,conspire,smuggle} end
+pairCopies=0
+function getObjects()
+    local all={oracle,pact,runoffCard,black,conspire,smuggle}
+    for i=1,pairCopies do table.insert(all,objects['pair'..i]) end
+    return all
+end
+function spawnObjectJSON(args)
+    local data=args.json
+    assert(data.GMNotes=='Conspirator ballot' and not data.GUID and data.LuaScript=='')
+    assert(data.Description=='' and data.Locked and not data.Tooltip and data.HideWhenFaceDown)
+    assert(args.rotation[3]==180 and data.Nickname=='Conspirator')
+    pairCopies=pairCopies+1
+    local guid='pair'..pairCopies
+    local copy=cardObject(guid,data.Nickname,data.GMNotes)
+    copy.cardID=data.CardID
+    copy.setPosition(args.position) copy.setRotation(args.rotation)
+    copy.destruct=function() objects[guid]=nil end
+    return copy
+end
 abilityRows={}
 for i=1,12 do table.insert(abilityRows,cardObject('k'..i,'Option'..i)) end
 abilityDeck=deck(abilityRows)
@@ -373,13 +394,17 @@ class IntrigueTests(unittest.TestCase):
             assert(not pending() and not shxBlackmailDue())
         """)
 
-    def test_both_cooperate_distinct_private_offers_and_real_cards(self):
+    def test_both_yes_distinct_private_offers_and_real_cards(self):
         self.vm.execute("""
             play(conspire) answer('White','Brown')
             assert(dialog.White and dialog.Brown)
-            answer('Brown','Cooperate') assert(#public==1 and not public[1]:find('Cooperate'))
-            answer('White','Cooperate')
-            assert(#public==2 and public[2]:find('White.*Cooperate.*Brown.*Cooperate'))
+            answer('Brown','Yes') assert(#public==1 and not public[1]:find('Yes'))
+            assert(objects.pair1.is_face_down and not objects.pair1.interactable and not objects.pair2)
+            answer('White','Yes')
+            assert(not objects.pair1.is_face_down and not objects.pair2.is_face_down)
+            assert(objects.JWhite.owner=='White' and objects.JBrown.owner=='Brown' and votesStarted==0)
+            fire(4) assert(not objects.pair1 and not objects.pair2)
+            assert(#public==2 and public[2]:find('White.*Yes.*Brown.*Yes'))
             assert(#dialog.White.choices==2 and #dialog.Brown.choices==2)
             local ids={}
             for _,prize in pairs(pending().prizes) do
@@ -396,11 +421,11 @@ class IntrigueTests(unittest.TestCase):
             assert(not table.concat(public):find('Option'))
         """)
 
-    def test_cooperators_can_split_the_last_four_and_retry_with_two_choices(self):
+    def test_yes_voters_can_split_the_last_four_and_retry_with_two_choices(self):
         self.vm.execute("""
             while #abilityRows>4 do table.remove(abilityRows) end
             play(conspire) answer('White','Brown')
-            answer('White','Cooperate') answer('Brown','Cooperate')
+            answer('White','Yes') answer('Brown','Yes')
             assert(#dialog.White.choices==2 and #dialog.Brown.choices==2)
             local picks=table.concat(dialog.Brown.choices)
             dialog.Brown=nil tool('Reply','Brown')
@@ -414,10 +439,10 @@ class IntrigueTests(unittest.TestCase):
             shared()
             play(conspire) answer('White','Brown')
             assert(dialog.White and not dialog.Brown)
-            answer('White','Cooperate') assert(#public==1 and not dialog.Brown)
+            answer('White','Yes') assert(#public==1 and not dialog.Brown)
             reload() tool('Reply','White') assert(not dialog.White)
-            changeSeat('Brown') assert(not dialog.Brown.msg:find('Cooperate'))
-            answer('Brown','Cooperate')
+            changeSeat('Brown') assert(not dialog.Brown.msg:find('Yes'))
+            answer('Brown','Yes')
             assert(dialog.Brown and not dialog.White)
             local keep=pending().prizes.White.items[1].guid
             assert(#dialog.Brown.choices==2)
@@ -427,37 +452,95 @@ class IntrigueTests(unittest.TestCase):
             answer('White',1) assert(not pending() and #placed==2 and #public==2)
         """)
 
-    def test_betrayal_in_either_order_and_no_reward_for_two_betrayals(self):
+    def test_steal_in_either_order_and_no_reward_for_two_no_votes(self):
         self.vm.execute("""
             play(conspire) answer('White','Red')
-            answer('White','Cooperate') answer('Red','Betray')
+            answer('White','Yes') answer('Red','No')
+            assert(not pending().prizes.Red.items and not pending().prizes.Red.from and not dialog.White)
+            answer('Red','Steal an ability')
             assert(not dialog.White and dialog.Red.msg:find('Take from White'))
             answer('Red',1)
             assert(not pending() and savedAbilityPlays().free.AWhite=='Red')
             play(conspire) answer('White','Red')
-            answer('Red','Cooperate') answer('White','Betray')
+            answer('Red','Yes') answer('White','No')
+            answer('White','Steal an ability')
             assert(#dialog.White.choices==3 and dialog.White.msg:find('Take from Red'))
             answer('White',3)
             assert(savedAbilityPlays().free.AWhite=='White')
             play(conspire) answer('White','Brown')
-            answer('White','Betray') answer('Brown','Betray')
+            answer('White','No') answer('Brown','No')
             assert(not pending() and not dialog.White and not dialog.Brown)
             assert(#abilityRows==12 and #savedAbilityPlays().receipts==2)
         """)
 
-    def test_empty_cooperator_hand_falls_back_to_a_draw(self):
+    def test_empty_yes_hand_falls_back_to_a_draw(self):
         self.vm.execute("""
             clearHand('Red')
-            play(conspire) answer('White','Red') answer('White','Betray') answer('Red','Cooperate')
+            play(conspire) answer('White','Red') answer('White','No') answer('Red','Yes')
             assert(dialog.White.msg:find('Keep one free') and #dialog.White.choices==3)
             answer('White',3)
             assert(#abilityRows==11 and not pending() and #savedAbilityPlays().receipts==1)
         """)
 
+    def test_lone_no_can_draw_with_a_full_yes_hand_and_cannot_preview_both(self):
+        for no,yes in (("White","Brown"), ("Brown","White")):
+            with self.subTest(no=no):
+                self.setUp()
+                self.vm.execute(f"""
+                    local no,yes='{no}','{yes}'
+                    dealPolicy() allPolicyCardsKnown=function() return false end
+                    play(conspire) answer('White','Brown')
+                    assert(table.concat(dialog.White.choices,',')=='Yes,No')
+                    answer(yes,'Yes') answer(no,'No')
+                    assert(objects.pair1.cardID==100 and objects.pair2.cardID==101)
+                    assert(table.concat(dialog[no].choices,',')=='Steal an ability,Draw three')
+                    assert(not dialog[yes] and not pending().prizes[no].items)
+                    reload() shxReply(no)
+                    local stale=dialog[no].reply
+                    answer(no,'Draw three')
+                    local choices=table.concat(dialog[no].choices)
+                    assert(#dialog[no].choices==3 and not choices:find('Mimic') and not choices:find('Trader'))
+                    stale('Steal an ability')
+                    assert(not pending().prizes[no].from)
+                    reload() shxReply(no) assert(table.concat(dialog[no].choices)==choices)
+                    local selected=pending().prizes[no].items[2].guid
+                    answer(no,2)
+                    assert(not pending() and #abilityRows==11 and savedAbilityPlays().free[selected]==no)
+                    assert(objects['A'..yes].owner==yes and objects['B'..yes].owner==yes)
+                    assert(not objects.pair1 and not objects.pair2 and voteNotebook=='' and tracker==0)
+                """)
+
+    def test_short_draw_retries_without_revealing_steal_options(self):
+        self.vm.execute("""
+            while #abilityRows>2 do table.remove(abilityRows) end
+            play(conspire) answer('White','Red') answer('White','No') answer('Red','Yes')
+            answer('White','Draw three')
+            assert(not dialog.White and pending().prizes.White.choose=='Red' and not pending().prizes.White.items)
+            shxReply('White') answer('White','Steal an ability')
+            local picks=table.concat(dialog.White.choices)
+            assert(picks:find('Mimic') and not picks:find('Draw three'))
+            shxReply('White') assert(table.concat(dialog.White.choices)==picks)
+            answer('White',1) assert(not pending() and #abilityRows==2)
+        """)
+
+    def test_cancel_and_restore_conspirator_without_exposing_the_first_vote(self):
+        self.vm.execute("""
+            play(conspire) answer('White','Brown') answer('Brown','No')
+            assert(objects.pair1.is_face_down)
+            shxReply('White',true) assert(not pending() and not objects.pair1)
+            play(conspire) answer('White','Brown') answer('White','No')
+            pending().answers.White='Betray'
+            reload() shxReply('Brown')
+            assert(pending().answers.White=='No' and objects.pair2.is_face_down)
+            answer('Brown','No') assert(not pending() and not objects.pair2.is_face_down)
+            assert(not objects.pair3.is_face_down and #abilityRows==12 and #placed==0)
+            fire(4) assert(not objects.pair2 and not objects.pair3)
+        """)
+
     def test_removed_choice_never_grants_a_different_card(self):
         self.vm.execute("""
             clearHand('Brown')
-            play(conspire) answer('White','Brown') answer('White','Betray') answer('Brown','Cooperate')
+            play(conspire) answer('White','Brown') answer('White','No') answer('Brown','Yes')
             local id=pending().prizes.White.items[1].guid
             for i,v in ipairs(abilityRows) do if v.guid==id then table.remove(abilityRows,i) break end end
             answer('White',1)

@@ -1,12 +1,12 @@
 # Playing the nine added abilities
 
-For solo or multiplayer, load **Games → Saved Games → Secret Hitler Expansion v5.2.3**. The table starts with 60 abilities. Before starting the game or draft, the host or a promoted player can click **Set OFF** beside Dekko’s cards to add all nine. Each card uses its Steam Cloud face in the album, on the reference tile and in both playable states.
+For solo or multiplayer, load **Games → Saved Games → Secret Hitler Expansion v5.2.4**. The table starts with 60 abilities. Before starting the game or draft, the host or a promoted player can click **Set OFF** beside Dekko’s cards to add all nine. Each card uses its Steam Cloud face in the album, on the reference tile and in both playable states.
 
-![The nine Dekko abilities in v5.2.3](../assets/abilities/community-gallery-v5-2-3.png)
+![The nine Dekko abilities in v5.2.4](../assets/abilities/community-gallery-v5-2-4.png)
 
 ## Playtest scope
 
-For a separate test, build and install **SH Expansion - Hotseat Practice v5.2.3** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
+For a separate test, build and install **SH Expansion - Hotseat Practice v5.2.4** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
 
 ![Practice controls from v4, before the card revisions](../assets/abilities/practice-cards-v4.png)
 
@@ -16,11 +16,11 @@ For a separate test, build and install **SH Expansion - Hotseat Practice v5.2.3*
 - **Benefactor** — After another player reveals a card such as Oracle, click **Play** on Benefactor and pick that card. Look for the two highlighted cards. Try again and check that Oracle is no longer offered.
 
 - **Blackmailer** — As White, click **Play**, select Red and choose **Downvote**. Use **End Turn** to read Red’s private demand. Try **Fail vote**. If Red upvotes, pass an ability to White by hand. The marker advances to **2 / 3** and White can make the next demand at their seat. Try Runoff to restore the first round. The fixed practice deck uses v2. To test v1, select it before starting a normal game in the album save.
-- **Conspirator** — Choose the next seat. Pick **Cooperate** or **Betray**, then switch to the target and make the second choice. Try both cooperating first. Each picks one of two to keep free. Switch back to the first player to finish their pick. If you dismissed a choice, press **Reply** on that seat.
+- **Conspirator** — Pick the next seat, vote **Yes** or **No**, then pass to that seat for the second vote. Try one of each. The No voter can steal an ability or draw three and keep one free. Use **Reply** to reopen a choice.
 - **Smuggler** — Click **Deal 3** to put the presidency at your seat and draw three real policies. Press **Play** on Smuggler and choose the tile to stash. **Finish hand** puts the other two under the deck and opens the next voting window. Click **Release** on the card. To see the new top tile, click **Play** on Oracle and choose **Keep order**. For a different outcome, repeat and use **Reset stash** on Page 2.
-- **Oracle** — Click **Play**. Keep or swap the two policies. Click again to see the result from the same seat, or use **End Turn** and play as another color.
+- **Oracle** — Click **Play** to see the first and fourth tiles privately. Choose **Keep order** or **Swap 1st and 4th**. Click **Play** again to check the order. Try it after **Deal 3** as well.
 - **Pactmaker** — As White, choose Red. Read White’s draw, then switch to Red with **End Turn** and click **My draws** to see the other one. Each player owns the artifact they drew on the other person.
-- **Runoff** — Click **Fail vote** and wait for the tally. Right-click **Play** for the eligible Nein voters. Left-click **Play** to choose one and prepare the second vote. **Pass vote** keeps the tracker in place. **Fail vote** on that second ballot advances it once.
+- **Runoff** — Click **Fail vote** and wait for the tally. Right-click **Play** to see eligible Chancellors. Left-click to choose one and vote again. **Pass vote** keeps the tracker in place. A second **Fail vote** advances it once.
 - **Tool** — Zoom to the Expansion Tool. Right-click the tool and select **Practice cards** to return.
 
 The practice controls appear only in the Hotseat save. Both vote buttons need both ballots in every hand. **Pass vote** uses six Ja votes with ten voters and five with nine. **Fail vote** allows five seconds after the tally for the ballots to return. **Deal 3** and **Finish hand** stage a presidential draw and put the remaining policies back for Smuggler practice. Use **Nominate** and **Pass vote** for Wager.
@@ -43,9 +43,9 @@ Click **Page 2** on the SH Expansion Tool. Pick an ability, choose the player us
 
 **Reply** reopens your current choice or shows a private Blackmailer demand again. Right-click it as the caster to cancel a one-vote Blackmailer before the vote or Conspirator before both choices are in. After Conspirator reveals both choices, right-clicking clears only your own unclaimed reward. **My draws** shows your private draw history. Both controls remain available when the tool is restricted to promoted players. In Hotseat, pass to the relevant seat before using them.
 
-### [Wager](../assets/abilities/wager-v5-2-3.png)
+### [Wager](../assets/abilities/wager-v5-2-4.png)
 
-Before voting, a player outside the government bets **Liberal** or **Fascist**. Leave Wager face up while the bet is open. Interceptor can respond to its reveal because it draws from the ability deck. Once the table settles any response, use **Play** or Page 2 for the player who actually gets the bet.
+A player outside the government bets **Liberal** or **Fascist**. You can bet before or after the vote, even after the draw, until the outcome is known. Leave Wager face up while the bet is open. Interceptor can respond because Wager draws from the ability deck. Once the table settles any response, use **Play** or Page 2 for the bettor.
 
 | Outcome | Resolution |
 | --- | --- |
@@ -61,7 +61,7 @@ Resolve death prevention, substitutions and any prior inheritance first. If the 
 
 Only Scavenger’s player sees the unused abilities. They take one face down as a free ability. The helper can identify the dead player without seeing their hand. If no unused abilities remain, nothing is drawn. A future Last Will would transfer those abilities before Scavenger checks. Gravekeeper only copies an ability.
 
-### [Benefactor](../assets/abilities/benefactor-v5-2-3.png)
+### [Benefactor](../assets/abilities/benefactor-v5-2-4.png)
 
 Right after **another player** reveals an ability, select that unenchanted card while it is face up. You cannot enchant your own ability. The script checks the original player even when a helper runs Page 2. If a card was laid out manually and its owner is unknown, the table decides who played it. Benefactor draws from the remaining five kinds of enchantments, places the drawn scroll by the ability and highlights the pair. If the pool is empty the play gives nothing. Put manually equipped scrolls on the ability so the helper can detect them. Resolve the scroll’s wording at the table.
 
@@ -95,19 +95,19 @@ Use **Reply** to reopen a dismissed picker and **My draws** to review what you r
 
 On the **SH Expansion Tool → Page 2 → Reveal Blackmails**, the host or a promoted player picks one completed ballot. The table sees the players, the demand and the recorded vote for that entry. The list omits pending demands. A fully manual ballot may show **Not recorded**. The log cannot verify a physical card transfer. Keep midgame saves private because they include demand history.
 
-### [Conspirator](../assets/abilities/conspirator-v5-2-3.png)
+### [Conspirator](../assets/abilities/conspirator-v5-2-4.png)
 
-The caster and one other player privately choose **Cooperate** or **Betray**. Each choice stays hidden until both have committed. The two answers appear together.
+Each player privately picks **Yes** or **No**. The script places a separate vote card face down for each player and reveals both together. Your regular election ballots stay in hand.
 
 | Result | What happens |
 | --- | --- |
-| Both cooperate | Each player privately chooses one of two random abilities to keep free. The offers use four different cards. The two unchosen cards stay in the deck. |
-| One betrays | The betrayer sees the cooperator’s unused abilities and takes one free. If there are none, the betrayer chooses one of three from the deck. The cooperator gets nothing. |
-| Both betray | Neither player gets a reward. |
+| Both Yes | Each player privately chooses one of two random abilities to keep free. The offers use four different cards. The two unchosen cards stay in the deck. |
+| One No | The No voter chooses **Steal an ability** or **Draw three** before seeing any cards. Steal one unused ability from the Yes voter, or draw three and choose one. The kept card is free. If there is nothing to steal, draw three. |
+| Both No | Neither player gets a reward. |
 
 If a card moves during your selection or there are too few cards for the offer, fix the pile and use **Reply**.
 
-### [Smuggler](../assets/abilities/smuggler-v5-2-3.png)
+### [Smuggler](../assets/abilities/smuggler-v5-2-4.png)
 
 As President, use **Play** after drawing three policies. Choose your discard privately. The real tile stays face down on Smuggler. Pass the remaining two to the Chancellor as usual. Before a later vote, use **Release** to put the tile on top of the policy deck. Both public notices omit its color.
 
@@ -115,21 +115,23 @@ As President, use **Play** after drawing three policies. Choose your discard pri
 
 The helper’s **Smuggler** control can use a revealed card in either state. It uses the Smuggler reference tile if the original is put away. **Release to top** lets the helper carry out the owner’s decision. **Reset stash** shuffles the tile back. Setting the owner’s status to dead or reshuffling the policy deck also returns it. If death was handled entirely by hand, use **Reset stash**.
 
-### [Oracle](../assets/abilities/oracle-v5-2-3.png)
+### [Oracle](../assets/abilities/oracle-v5-2-4.png)
 
-Before voting, with at least four face-down policies remaining, privately check the first and fourth. Choose **Keep order** or **Swap first and fourth**. If someone drew or shuffled in the meantime, the swap stops.
+With at least four policies left in the deck, click **Play** to see the first and fourth tiles side by side. Choose **Keep order** or **Swap 1st and 4th**. If the deck changes, the preview closes without a swap.
 
-A helper sees only the action choices. The player sees the two policies privately and can tell the helper what to do. In Hotseat, a different seat’s assisted reading is stored under **My draws**. To make the decision immediately from that seat, switch to it before clicking Play.
+The Oracle player sees the tiles and decides, even when a helper starts the play. In Hotseat the preview waits for that player’s turn and hides on handoff. **Reply** reopens it. Extra spectator seats get the policy names in a private picker.
 
-### [Pactmaker](../assets/abilities/pactmaker-v5-2-3.png)
+![Oracle preview with two example policies](../assets/abilities/oracle-preview-v5-2-4.png)
+
+### [Pactmaker](../assets/abilities/pactmaker-v5-2-4.png)
 
 Pick another player. The script draws two different available core artifacts and places each face down in front of the other person. Each owner receives just the name and location of their draw. The helper sees neither result unless they are one of the two players.
 
 Use **My draws** on Page 2 or right-click the Pactmaker reference to check your original draws. Resolve later ownership changes such as Knight and reveal artifacts by hand.
 
-### [Runoff](../assets/abilities/runoff-v5-2-3.png)
+### [Runoff](../assets/abilities/runoff-v5-2-4.png)
 
-After a failed first ballot, keep the original President and **target a different eligible Chancellor who downvoted**. Puppeteer can redirect Runoff to another valid target. Settle that response before picking the final target. The second vote settles the election. It cannot trigger another Runoff.
+After a failed election, choose a different eligible Chancellor, regardless of how they voted. Keep the same President and vote again. Resolve any Puppeteer redirect before choosing the final target. The second vote cannot trigger another Runoff.
 
 - **Quick lookup** — Right-click **Play** on Runoff or **Runoff** on Page 2. You get a private shortlist. This action leaves every piece alone. It checks the failed ticket, player status and previous-government placards. Check physical restrictions such as Unpopular with the table.
 - **Assisted play** — Left-click and select the final target. The script can return the President and undo the failed ballot’s automatic tracker step, even if the pieces have already started moving. It leaves a corrected tracker alone. The ordinary ballot return still runs when nobody plays Runoff.

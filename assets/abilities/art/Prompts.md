@@ -1,6 +1,6 @@
 # Illustration briefs
 
-These briefs cover the earlier generated portraits and the Blackmailed effect. See the [current portraits and credits](anime/README.md) for the nine ability cards in v5.2.3.
+These briefs cover the earlier generated portraits and the Blackmailed effect. See the [current portraits and credits](anime/README.md) for the nine ability cards in v5.2.4.
 
 ## Blackmailed lace glove
 

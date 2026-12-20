@@ -1309,7 +1309,7 @@ function abilityPage()
     local function add(label,action,x,z,w,h,size,tint,tip)
         self.createButton({label=label,click_function=action,function_owner=self,
             position={x,0.2,z},width=w,height=h,font_size=size,color=tint or {1,1,1},
-            tooltip=action=='toolRunoff' and 'Right-click for eligible players who downvoted' or tip or '',
+            tooltip=action=='toolRunoff' and 'Right-click for eligible Chancellors' or tip or '',
             font_color={0.06,0.05,0.05}})
     end
     if getObjectFromGUID('a0ae66') then
@@ -1368,7 +1368,7 @@ end
 
 function toolOracle(_,color) abilityAction(color,'Oracle') end
 function toolPact(_,color) abilityAction(color,'Pactmaker') end
-function toolRunoff(_,color,alt) abilityAction(color,alt and 'Nein' or 'Runoff') end
+function toolRunoff(_,color,alt) abilityAction(color,alt and 'Eligible' or 'Runoff') end
 function toolBlackmail(_,color,alt)
     if alt then return Global.call('shxToolAbility',{name='End Blackmail',helper=color}) end
     abilityAction(color,'Blackmailer')

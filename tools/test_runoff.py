@@ -130,7 +130,7 @@ class RunoffTests(unittest.TestCase):
             fire(5) fire(5) fire(10)
             assert(deals==12 and tracker==1 and rounds==1 and resets==0)
             assert(getPres()=='Yellow' and not forcePres and runoffBeforeVoting())
-            assert(targets()=='Orange,Yellow,Green')
+            assert(targets()=='Red,Orange,Yellow,Green')
         """)
 
     def test_late_runoff_restores_ticket_tracker_counters_and_succession(self):
@@ -145,16 +145,16 @@ class RunoffTests(unittest.TestCase):
             assert(rounds==1 and tracker==1 and getPres()=='Yellow')
         """)
 
-    def test_table_can_adjust_markers_and_adjudicate_nein_voters(self):
+    def test_previous_placards_and_living_players_still_limit_eligibility(self):
         self.vm.execute("""
             previous('Red','Orange')
             vote('NNNNJN')
-            assert(targets()=='Green')
+            assert(targets()=='Yellow,Green')
             -- With only five living players the last president may run.
             playerStatus.Green=5
-            assert(targets()=='Red')
+            assert(targets()=='Red,Yellow')
             assert(not runoffResolve('White') and not runoffResolve('Brown'))
-            assert(not runoffResolve('Yellow'))
+            assert(not runoffResolve('Orange'))
             fire(5)
             tracker=0 rounds=7
             getObjectFromGUID(PRESIDENT_GUID).seat='White'
@@ -190,11 +190,11 @@ class RunoffTests(unittest.TestCase):
             assert(runoffResolve('Green') and motion.x==electionTrackerMoveX*2)
         """)
 
-    def test_no_other_nein_and_only_one_nein(self):
+    def test_an_upvoter_can_replace_the_nominee_only_after_a_failure(self):
         self.vm.execute("""
             vote('NNNJJJ')
-            assert(targets()=='Red' and runoffResolve('Red'))
-            assert(getPres()=='White' and getChan()=='Red')
+            assert(targets()=='Red,Orange,Yellow,Green' and runoffResolve('Yellow'))
+            assert(getPres()=='White' and getChan()=='Yellow' and not runoffResolve('Yellow'))
         """)
         self.new_table().execute("""
             vote('NNJJJJ')

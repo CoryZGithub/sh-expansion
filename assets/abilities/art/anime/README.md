@@ -1,6 +1,6 @@
 # Dekko card art
 
-These are the nine portraits used for [the v5.2.3 prints](../../community-gallery-v5-2-3.png). Each 640 × 960 PNG includes the approved crop and shading. The [renderer](../../../../tools/render_cards.cjs) adds the frame, symbols, title and rules to make a 750 × 1050 card.
+These are the nine portraits used for [the v5.2.4 prints](../../community-gallery-v5-2-4.png). Each 640 × 960 PNG includes the approved crop and shading. The [renderer](../../../../tools/render_cards.cjs) adds the frame, symbols, title and rules to make a 750 × 1050 card.
 
 | Portrait | Subject | Series | Artwork or scene |
 | --- | --- | --- | --- |

@@ -81,7 +81,7 @@ function shPracticeTicket(_,color)
     if not pres then return end
     chan=invoke('nextPres',pres)
     if not chan or chan==color or chan==pres then return end
-    Global.call('shxNoPolicy')
+    Global.call('shxNoPolicy',true)
     invoke('forceObjectToPlayer',getObjectFromGUID('4d3d8f'),pres,{forward=11,right=0,up=0,forceHeight=2.4},{x=0,y=0,z=0})
     invoke('forceObjectToPlayer',getObjectFromGUID('7dba7e'),chan,{forward=11,right=0,up=0,forceHeight=2.4},{x=0,y=0,z=0})
     broadcastToAll(pres..' → '..chan)
@@ -123,7 +123,7 @@ function shPracticeDeal(_,color)
     practiceOwner = color
     invoke('forceObjectToPlayer',pres,color,{forward=11,right=0,up=0,forceHeight=2.4},{x=0,y=0,z=0})
     invoke('forceObjectToPlayer',chan,nextSeat,{forward=11,right=0,up=0,forceHeight=2.4},{x=0,y=0,z=0})
-    if nine() then Global.call('shxNoPolicy') end
+    if nine() then Global.call('shxNoPolicy',true) end
     Global.call('shxEndElection')
     Global.setVar('votePassed',true)
     Global.setVar('disableVote',true)
@@ -248,8 +248,9 @@ function onSave() return practiceOwner or '' end
 function onLoad(saved)
     if Global.getVar('shxStaging') then return end
     if saved and saved~='' then practiceOwner = saved end
+    -- Assigning all ten seats can take longer than the deal itself.
     Wait.condition(startPractice,function()
         return localSeats() and Turns.turn_color ~= nil and Turns.turn_color ~= ''
             and Global.getTable('options') ~= nil
-    end,30)
+    end)
 end

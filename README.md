@@ -6,7 +6,7 @@
 
 **Want to improve the game?** [Fork the project, build the table and send a change](CONTRIBUTING.md). You can start with this repository and the original Workshop table. No saved game is required.
 
-**Want your own set?** [Make cards in any AI chat in three steps](MAKE_A_SET.md). No code or game save needed. Hosts can [add a friend’s finished set](sets/CREATING.md#when-a-friend-sends-you-a-set).
+**Want your own set?** [Describe your cards in any AI chat](MAKE_A_SET.md) or [send Dekko two Tabletop Simulator saves](MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator) with your cards and scripts. Either way, you can contribute without a GitHub account. Hosts can [review a friend’s set](sets/CREATING.md#when-a-friend-sends-you-a-set).
 
 **Want a local build?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.4.0](CHANGELOG.md).
 

@@ -1,6 +1,8 @@
 # Make your own card set
 
-You can start with one card. To see examples, open [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) in Tabletop Simulator and click **Open album**. You can also start directly in any AI chat.
+You can start with one card. To see examples, open [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) in Tabletop Simulator and click **Open album**.
+
+**Want to build your set in Tabletop Simulator?** [Skip to the Before and After saves](#send-a-set-made-in-tabletop-simulator). If you just have an idea, follow the three steps below. Neither option requires a GitHub account or a Workshop upload.
 
 ## 1. Paste this into your AI chat
 
@@ -41,6 +43,28 @@ Copy **My set for the host** and send it to the person running the game. If you 
 
 To propose a set for everyone, send the message to Dekko. You can also leave a short public idea in the [Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061#comments) with the card name, when it triggers and what it does. Keep private details out of comments.
 
-If Dekko approves and publishes your set, open **Games → Workshop → Secret Hitler Expansion - Community Sets Edition**. Look for your tab under **Open album**. New sets start off so the host can choose which ones to play. You don’t need to send a game save, install developer tools or make a GitHub account.
+## Send a set made in Tabletop Simulator
+
+1. **Save the original.** In **Games → Workshop**, open **Secret Hitler Expansion - Community Sets Edition**. Before moving any cards, use **Save Game** to save a copy named **Before**.
+2. **Save your version.** Add your cards and any scripts. Save the table in a **different slot** named **After**, with no cards dealt. You can now playtest without saving over either copy.
+3. **Find both files.** On Windows, open `Documents\My Games\Tabletop Simulator\Saves` in File Explorer. Sort by **Date modified**. Look for two files like `TS_Save_42.json`. Open each in Notepad and check `SaveName` near the top for **Before** or **After**. Skip the picture files.
+4. **Send the files privately.** Copy both `.json` files into a new folder. Include any scripts saved outside the game and any new artwork you can share, with credits and sources. The saves may only contain links to the images. Zip the folder and send it to Dekko with a short note.
+
+You can copy this note and fill in the blanks.
+
+```text
+My set is called ___ and I’d like to be credited as ___.
+I added or changed ___.
+To try it, ___.
+I still need help with ___.
+```
+
+Need a way to reach Dekko? Ask in the [Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061#comments). Keep files and contact details private.
+
+Already built your set without a **Before** save? Send **After** and mention which version or date you started from, if you know it.
+
+## What happens next
+
+Dekko compares your changes with the latest table and tests them in a separate copy. If approved, your set becomes an optional tab in the same Workshop item. Load **Games → Workshop → Secret Hitler Expansion - Community Sets Edition** and choose **Open album**. New sets start off so the host can choose which ones to play.
 
 [Hosting the game? Here’s how to add the set.](sets/CREATING.md#when-a-friend-sends-you-a-set)

@@ -1,8 +1,10 @@
 # Improve SH Expansion
 
-Start with [the GitHub project](https://github.com/CoryZGithub/sh-expansion). You can build a playable table from the source and your own Workshop copy. You don’t need anyone’s saved game.
+Choose the way you want to contribute.
 
-For ideas only, use [the three-step player guide](MAKE_A_SET.md). To implement a new set, start with [the creator guide and AI prompt](sets/CREATING.md). You can propose rules and preview a card before installing the Workshop table. Follow the steps below when you want to test it in the game.
+- **Have an idea?** Use the [three-step player guide](MAKE_A_SET.md).
+- **Working in Tabletop Simulator?** Start from [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) and [send Dekko your Before and After saves privately](MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator). Dekko can review and integrate the changes. You don’t need a GitHub account, pull request or Workshop upload.
+- **Working in GitHub?** Read the [creator guide and AI prompt](sets/CREATING.md), then follow the steps below to build from source and submit a pull request. Keep saved games out of Git.
 
 ## Get a working copy
 
@@ -44,7 +46,7 @@ The maintainer reviews and merges the request. Sync your fork before starting th
 
 Everyone in a lobby plays the table the host loads. This project starts from [Sionar’s Workshop table](https://steamcommunity.com/sharedfiles/filedetails/?id=1722851473). GitHub holds the changes. The builder combines them into a [TTS saved game](https://kb.tabletopsimulator.com/getting-started/games-save-load/). Steam Cloud hosts the shared card images.
 
-**Trying a set with friends?** Build your own copy and host it. You only need a pull request when you want the maintainer to include your work in the shared project. A merge changes the source on GitHub. It leaves running games, installed saves and the original Workshop item alone.
+**Trying a set with friends?** Build your own copy and host it. A merge changes the source on GitHub. It leaves running games, installed saves and the original Workshop item alone.
 
 **After a merge**, do this once per update you want to host.
 

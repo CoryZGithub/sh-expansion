@@ -19,9 +19,17 @@ Play with the familiar 60 abilities or build your own deck before the first elec
 See [b]Notebook → Community Sets[/b] for setup and timing. For multiplayer stats, Sionar’s SHStats service receives seated Steam names and IDs. Hosts and promoted players can record results. Solo and Hotseat keep playtest data local.
 
 [h2]Create a set[/h2]
-Start with the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md]three-step card guide[/url] and send your idea to Dekko. You can also suggest a card in the comments. No coding required.
+[b]Have an idea?[/b] Try the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md]three-step card guide[/url] or suggest a card in the comments.
 
-Want to build your own set? Follow the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/sets/CREATING.md]creator guide[/url] and [url=https://github.com/CoryZGithub/sh-expansion/blob/master/CONTRIBUTING.md#send-changes-back]submit a pull request[/url].
+[b]Building in Tabletop Simulator?[/b] No GitHub account or Workshop upload needed.
+[olist]
+[*]Load this table and save an untouched copy as [b]Before[/b].
+[*]Add your cards and scripts. Save the undealt table in a new slot as [b]After[/b].
+[*]Privately send Dekko both .json saves, your new artwork and credits, and a short note on what changed and how to test it. [url=https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator]How to find and send the files[/url]
+[/olist]
+Dekko will test the changes against the latest table. Approved sets appear here as optional album tabs, off by default.
+
+[b]Prefer GitHub?[/b] Follow the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/sets/CREATING.md]creator guide[/url] and [url=https://github.com/CoryZGithub/sh-expansion/blob/master/CONTRIBUTING.md#send-changes-back]submit a pull request[/url].
 
 [h2]Credits[/h2]
 Based on Sionar and Piggy’s expansion and Lost Savage’s Consolidator Edition. This branch is maintained separately. The original Workshop item remains available.

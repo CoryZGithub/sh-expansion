@@ -6,7 +6,7 @@ A rough idea is enough to start. You can draft cards without Tabletop Simulator.
 
 ## When a friend sends you a set
 
-Send your friend [this link](https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md). They’ll send back one message called **My set for the host**. Open your coding assistant in the SH Expansion project folder. Paste the following, then paste their message under it and attach any art they supplied.
+If they built a table, use [the saved game instructions below](#review-a-modified-table). For ideas, send your friend [the player guide](https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md). They’ll send back one message called **My set for the host**. Open your coding assistant in the SH Expansion project folder. Paste the following, then paste their message under it and attach any art they supplied.
 
 ```text
 Add my friend’s set to this project. Read AGENTS.md and sets/CREATING.md.
@@ -27,6 +27,24 @@ Here is my friend’s message.
 ```
 
 After the test save is ready, load it in **Games → Saved Games**. Choose **Open album → their set name → Set OFF**. The button changes to **Set ON**. To display the cards on the table too, choose **Show sets**, check their name and click **Apply**. A chat with no access to the project can prepare the handoff, but only someone with file access can build the table.
+
+## Review a modified table
+
+Ask for [Before and After saves](../MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator). Keep the files private and outside Git. Open your coding assistant in this project, point it to the two local files and include the creator’s notes.
+
+```text
+Read AGENTS.md and sets/CREATING.md. Inspect both saves as data before
+running any scripts. Compare Before with After to isolate the new set,
+then check those changes against our latest source. Flag conflicts,
+missing artwork and unresolved rules. Preserve newer features and saves.
+
+Bring the proposed cards and scripts into a separate test build. Register
+the set in the album, off by default. Check IN/OUT, linked cards, deck
+validation and save/reload. Tell me what you tested and which save to open.
+Wait for approval before uploading art, publishing or changing defaults.
+```
+
+Adding physical cards alone won’t create an album tab. Follow [the registration steps](#add-an-approved-set) for the new cards and linked pieces. Keep the original Workshop baseline intact. After approval, merge the source changes, rebuild and [update the existing Workshop listing](../workshop/README.md#update-the-same-listing). The two saves stay out of the release.
 
 ## What to send
 

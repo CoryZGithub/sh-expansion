@@ -4,7 +4,7 @@
 
 Share that link with players. The host subscribes and loads **Games → Workshop → Secret Hitler Expansion - Community Sets Edition**. Guests join the lobby. Use **Open album** to select a creator and click **Set OFF** to enable their cards.
 
-For new ideas, share [the three-step card guide](../MAKE_A_SET.md). A friend can send a proposal or [contribute a set through GitHub](../CONTRIBUTING.md). A GitHub merge updates the project. A separate Workshop release delivers it to subscribers.
+For new ideas, share [the three-step card guide](../MAKE_A_SET.md). Creators can also [send Before and After saves privately](../MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator) or [contribute through GitHub](../CONTRIBUTING.md). For submitted saves, [compare and test the changes](../sets/CREATING.md#review-a-modified-table) before merging them into the project. A separate Workshop release delivers approved changes to subscribers.
 
 ## Update the same listing
 

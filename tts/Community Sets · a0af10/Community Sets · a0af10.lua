@@ -4,12 +4,13 @@ local ABILITIES, EFFECTS = 'a0f25c', 'c66a7a'
 local zoneFor = {[ABILITIES]='eea120', [EFFECTS]='374a16'}
 local counterFor = {[ABILITIES]='b525aa', [EFFECTS]='4738c3'}
 local config, featured
+local pools = {}
 local books, refs = {}, {}
 local busy, locked = false, false
 local render, refresh, openBook, closeBook, updateReference
 
 local function setupEnded()
-    if locked or Global.getVar('started') or #(Global.getTable('players') or {}) >= 5 then return true end
+    if locked or (config and config.drafted) or Global.getVar('started') or #(Global.getTable('players') or {}) >= 5 then return true end
     local draft = getObjectFromGUID('f6877f')
     return draft and (draft.getVar('draftStarted') or #(draft.getTable('seatedTable') or {}) >= 2) or false
 end
@@ -67,8 +68,8 @@ function galleryPiece(args)
     return piece and piece.raw
 end
 
--- Artifacts can be in the pool without their set's abilities. Effects follow
--- their source print. Library rows never enter this list.
+-- Artifacts can be in the pool without their set's abilities. Optional effects
+-- follow their source print. Core support cards stay in Player Effects.
 local function append(a,b)
     for _,v in ipairs(b or {}) do a[#a+1]=v end
     return a
@@ -85,7 +86,16 @@ local function count(set)
 end
 
 local function selection()
-    local result,seen={[ABILITIES]={},[EFFECTS]={}},{}
+    local result,seen={[ABILITIES]={},[EFFECTS]=append({},config.base[EFFECTS])},{}
+    if pools.standard then
+        for _,pool in ipairs({pools.standard,pools.players}) do
+            for _,row in ipairs(pool.cards) do
+                if not row.out then table.insert(result[ABILITIES],row) end
+            end
+        end
+    else
+        append(result[ABILITIES],config.base[ABILITIES])
+    end
     for _,set in ipairs(config.sets) do
         for _,card in ipairs(controls(set)) do
             if included(set,card) then
@@ -106,7 +116,7 @@ end
 
 local function sameCards(a, b)
     if #a ~= #b then return false end
-    for i,c in ipairs(a) do if c.raw ~= b[i].raw then return false end end
+    for i,c in ipairs(a) do if c ~= b[i] then return false end end
     return true
 end
 
@@ -131,78 +141,162 @@ local function cardData(entry)
     return templates[entry]
 end
 
--- Protect manual edits. Even a deck of the right size must have all the expected
--- cards in its home zone. Several original effects share a GUID, so match counts.
-local function checkDeck(id, selected)
-    local deck = getObjectFromGUID(id)
-    local zone = getObjectFromGUID(zoneFor[id])
-    if not deck or deck.tag ~= 'Deck' or deck.held_by_color or not zone then return nil end
-    local here = false
-    for _,object in ipairs(zone.getObjects()) do
-        if object == deck then here = true
-        elseif object.tag == 'Card' or object.tag == 'Deck' then return nil end
-    end
-    if not here or deck.getQuantity() ~= #config.base[id] + #selected then return nil end
-    local expected = {}
-    local function add(guid, name)
-        local key = guid..'/'..name
-        expected[key] = (expected[key] or 0) + 1
-    end
-    for _,c in ipairs(config.base[id]) do add(c.guid, c.name) end
-    for _,c in ipairs(selected) do add(c.guid, cardData(c).Nickname) end
-    for _,c in ipairs(deck.getObjects()) do
-        local key = c.guid..'/'..c.name
-        if not expected[key] or expected[key] < 1 then return nil end
-        expected[key] = expected[key] - 1
-    end
-    return deck
+-- Match the physical cards as a multiset. A card's other state carries the
+-- original GUID when State 2 is showing. Never accept a name on its own.
+local deckNames = {[ABILITIES]='Abilities',[EFFECTS]='Player Effects'}
+local function plain(name)
+    return ((name or ''):gsub('%[%x%x%x%x%x%x%]',''):gsub('%[%-%]',''))
 end
 
-local function prepare(id, deck, before, after)
-    -- The JSON round trip used to parse every base card and every script
-    -- on every click. Only replace the three lists that describe the stack.
-    local original = deck.getData()
-    local data = {}
-    for k,v in pairs(original) do data[k]=v end
-    local managed, cards, ids, sheets = {}, {}, {}, {}
-    for _,entry in ipairs(before) do managed[entry.guid] = true end
+local function checkDeck(id,selected,drafted)
+    local label=deckNames[id]
+    local zone=getObjectFromGUID(zoneFor[id])
+    local deck,loose
+    if not zone then return nil,label..' setup area is missing. Reload the setup save.' end
+    for _,o in ipairs(zone.getObjects()) do
+        if o.tag=='Card' then loose=o
+        elseif o.tag=='Deck' then
+            if deck then return nil,'Combine the stacks on the '..label..' spot into one deck.' end
+            deck=o
+        end
+    end
+    if loose then
+        local name=plain(loose.getName())
+        if name=='' then name='A loose card' end
+        return nil,name..' is loose on the '..label..' spot. Stack it or move it clear.'
+    end
+    if not deck or deck.held_by_color then return nil,'Return the '..label..' deck to its setup spot.' end
+    if deck.getName()=='Players' then return nil,'Move the blue Players deck off the '..label..' spot.' end
+    local original=deck.getData()
+    local expected,seen,order={},{},{}
+    for _,row in ipairs(selected) do
+        local name=row.nickname or (row.raw and cardData(row).Nickname) or row.name
+        local key=row.guid..'/'..name
+        expected[key]=expected[key] or {}
+        table.insert(expected[key],row)
+    end
+    local ordered,extra=true,nil
+    for i,card in ipairs(original.ContainedObjects) do
+        local function match(guid)
+            local queue=guid and card.Nickname and expected[guid..'/'..card.Nickname]
+            if queue and #queue>0 then return table.remove(queue,1) end
+        end
+        local row=match(card.GUID)
+        if not row then
+            for _,other in pairs(card.States or {}) do
+                if other.Nickname==card.Nickname then row=match(other.GUID) end
+                if row then break end
+            end
+        end
+        if row then
+            seen[row]=card
+            order[i]=row
+            if row~=selected[i] then ordered=false end
+        else
+            extra=extra or plain(card.Nickname)
+        end
+    end
+    local missing,n=nil,0
+    for _,row in ipairs(selected) do
+        if not seen[row] and not (drafted and drafted[row.guid]) then
+            missing=missing or plain(row.name)
+            n=n+1
+        end
+    end
+    if missing then
+        if n==1 then return nil,missing..' is missing from '..label..'. Return it to the deck.' end
+        return nil,'Return '..missing..' and '..(n-1)..' more cards to '..label..'.'
+    end
+    if extra then
+        if extra=='' then extra='the unnamed card' end
+        return nil,'Remove '..extra..' from '..label..'. Use the album to add cards.'
+    end
+    return {deck=deck,restore=original,seen=seen,order=order,ordered=ordered}
+end
+
+-- Start and Start Draft call this before changing seats, settings or zones.
+-- Only the caller gets the result. Nothing is taken from a hand or auto-filled.
+local draftKeys={}
+function galleryValidate(args)
+    if not config or busy then return 'Wait for the decks to settle and try again.' end
+    if args.draft and setupEnded() then return 'The draft or game has already started.' end
+    local selected=selection()
+    local keys=args.draft and {}
+    for _,id in ipairs({ABILITIES,EFFECTS}) do
+        local live,reason=checkDeck(id,selected[id],id==ABILITIES and config.drafted)
+        if not live then return reason end
+        if id==ABILITIES then
+            -- TTS turns a deck into a single loose card at one remaining.
+            local required=args.draws+2
+            if #live.order<required then
+                return 'Need '..required..' abilities for this setup. Include '..(required-#live.order)..' more in the album.'
+            end
+            if keys then
+                for row,card in pairs(live.seen) do keys[card.GUID]=row.guid end
+            end
+        end
+    end
+    if keys then draftKeys=keys end
+    return true
+end
+
+-- The normal Start follows a draft. Only cards actually dealt in that
+-- draft are allowed to be absent. A returned card may be in the stack.
+function galleryDrafted(guids)
+    local draft=getObjectFromGUID('f6877f')
+    if not next(draftKeys) or not draft or #(draft.getTable('seatedTable') or {})<2 then return end
+    config.drafted={}
+    for _,guid in ipairs(guids) do
+        if draftKeys[guid] then config.drafted[draftKeys[guid]]=true end
+    end
+    draftKeys={}
+end
+
+local function prepare(id, live, after)
+    -- Keep exact live states, ordering and scripts. New cards use the saved
+    -- print. A shuffled pile retains the relative order of all surviving cards.
+    local data, cards, ids, sheets = {}, {}, {}, {}
+    for k,v in pairs(live.restore) do data[k]=v end
     local function append(card)
-        local sheet = math.floor(card.CardID / 100)
-        assert(card.CustomDeck[sheet], 'Missing sheet')
-        table.insert(cards, card)
-        table.insert(ids, card.CardID)
-        sheets[sheet] = card.CustomDeck[sheet]
+        local sheet=math.floor(card.CardID/100)
+        local face=assert(card.CustomDeck[sheet], 'Missing sheet')
+        assert(not sheets[sheet] or (sheets[sheet].FaceURL==face.FaceURL and
+            sheets[sheet].BackURL==face.BackURL), 'Conflicting sheet')
+        cards[#cards+1]=card
+        ids[#ids+1]=card.CardID
+        sheets[sheet]=face
     end
-    for _,card in ipairs(data.ContainedObjects) do
-        if not managed[card.GUID] then append(card) end
+    if not live.ordered then
+        local keep={}
+        for _,row in ipairs(after) do keep[row]=true end
+        for _,row in ipairs(live.order) do if keep[row] then append(live.seen[row]) end end
     end
-    assert(#cards == #config.base[id], 'Unexpected base deck')
-    -- Reuse the complete template, including its alternate Play state. TTS may
-    -- have reassigned the active face to a new sheet since the previous load.
-    for _,entry in ipairs(after) do
-        local card = cardData(entry)
-        assert(not sheets[math.floor(card.CardID / 100)], 'Conflicting sheet')
-        append(card)
+    for _,row in ipairs(after) do
+        if not live.seen[row] then append(cardData(row))
+        elseif live.ordered then append(live.seen[row]) end
     end
-    data.ContainedObjects, data.DeckIDs, data.CustomDeck = cards, ids, sheets
-    return {id=id, deck=deck, restore=original, replacement=data, size=#ids}
+    data.ContainedObjects,data.DeckIDs,data.CustomDeck=cards,ids,sheets
+    return {id=id,deck=live.deck,restore=live.restore,replacement=data,size=#ids}
 end
 
 local function replaceDeck(change, data)
     if change.deck then change.deck.destruct() end
     change.deck = nil
     change.deck = spawnObjectData({data=data, sound=false})
-    assert(change.deck and change.deck.getGUID() == change.id, 'Could not restore deck ID')
+    -- TTS may give a reassembled stack a fresh GUID. Match the actual stack
+    -- we just validated, including when restoring it after a failed spawn.
+    assert(change.deck and change.deck.getGUID() == data.GUID, 'Could not restore deck ID')
     assert(change.deck.getQuantity() == #data.DeckIDs, 'Unexpected deck size')
 end
 
 local function apply(before, after)
+    if #after[ABILITIES]<2 then return false,'Keep at least two abilities in the stack so it remains a deck.' end
     local changes = {}
     for _,id in ipairs({ABILITIES, EFFECTS}) do
         if not sameCards(before[id], after[id]) then
-            local deck = checkDeck(id, before[id])
-            if not deck then return false end
-            table.insert(changes, prepare(id, deck, before[id], after[id]))
+            local live,reason = checkDeck(id, before[id])
+            if not live then return false,reason end
+            table.insert(changes, prepare(id, live, after[id]))
         end
     end
     -- Prepare *both* decks before touching either. If spawning fails, put
@@ -234,7 +328,13 @@ local function changeSelection(player, set, card, reset, print)
     local before = selection()
     local enabled, old, previous = set.enabled, {}, card and card.selected
     for i,item in ipairs(controls(set)) do old[i] = item.out end
-    if print then
+    if set.pool then
+        if card then card.out=not card.out or nil
+        else
+            local exclude=set==pools.players and not reset
+            for _,item in ipairs(set.cards) do item.out=exclude or nil end
+        end
+    elseif print then
         card.selected = print ~= card and print.id or nil
     elseif reset then
         set.enabled = true
@@ -255,14 +355,14 @@ local function changeSelection(player, set, card, reset, print)
         end
     end
     local after = selection()
-    local ok, changed = pcall(apply, before, after)
+    local ok, changed, reason = pcall(apply, before, after)
     if not ok or not changed then
         set.enabled = enabled
         if card then card.selected = previous end
         for i,item in ipairs(controls(set)) do item.out = old[i] end
         if not ok then log(changed, 'Community Sets') end
         hint(player, locked and 'Reload the setup save before dealing.' or
-            'Return the complete decks to their setup spots before changing sets.')
+            reason or 'Could not update the decks. Check the setup piles and try again.')
     elseif print then
         for _,book in pairs(books) do
             if config.sets[book.setIndex].cards[book.index] == card then
@@ -570,11 +670,12 @@ local function buildBook()
         local face=button(id,'',x,y,w,h,15,clear,ivory,rim)
         face.style.backgroundSize='fit'
     end
-    text('brand','Community sets',22,11,226,46,26,gold,'left')
-    button('prevSet','‹',232,13,32,40,24,clear,gold,rim)
-    for i=1,3 do button('tab'..i,'',271+(i-1)*171,12,163,42,20,clear,ivory,rim) end
-    button('nextSet','›',785,13,32,40,24,clear,gold,rim)
-    button('library','Core library',832,12,155,42,19,clear,ivory,rim)
+    text('brand','Card album',22,11,172,46,26,gold,'left')
+    button('prevSet','‹',165,13,32,40,24,clear,gold,rim)
+    for i=1,3 do button('tab'..i,'',202+(i-1)*159,12,151,42,20,clear,ivory,rim) end
+    button('nextSet','›',679,13,32,40,24,clear,gold,rim)
+    button('library',pools.standard and 'Standard' or 'Core library',721,12,139,42,19,clear,ivory,rim)
+    button('players','Players',869,12,133,42,19,clear,ivory,rim)
     button('setSwitch','Set OFF',1015,12,134,42,20,jade,ivory,rim)
     button('close','×',1165,12,44,42,27,clear,gold,rim)
     box('line',13,65,1204,1,rim)
@@ -637,6 +738,9 @@ local function buildBook()
         nodes[id]={component='tts.text',props={text=caption},classes={'caption'},style={fontSize=nameSize(caption)}}
         if not core then
             button('pick'..i,'',110,9,42,23,13,jade,ivory,rim)
+        elseif core.pool then
+            local tag=button('mark'..i,'IN',109,9,43,24,14,jade,ivory,rim)
+            tag.props.visible=false
         elseif linked[core.id] then
             local tag=button('linked'..i,'Core',110,9,42,23,13,styles[1][4],ivory,rim)
             tag.props.visible,tag.props.enabled=false,false
@@ -652,6 +756,7 @@ local function buildBook()
     parent=root
     text('total','',26,652,470,43,19,muted,'left')
     button('restoreSet','Include all',510,653,157,40,18,clear,gold,rim)
+    text('inCount','',473,650,290,44,19,gold)
     text('folio','',781,650,365,44,18,muted)
     button('prevPage','‹',298,298,60,72,27,clear,ivory,rim)
     button('nextPage','›',872,298,60,72,27,clear,ivory,rim)
@@ -714,8 +819,12 @@ local function member(rows,key)
     for i,row in ipairs(rows) do if row.id==key then return row,i end end
 end
 
+local function libraryRows(book)
+    return book.library=='players' and config.players or config.library
+end
+
 local function sourceRows(book,withLinks)
-    if book.library then return config.library end
+    if book.library then return libraryRows(book) end
     local set=activeSet(book)
     local list=append(controls(set),set.markers)
     if book.core or withLinks then
@@ -742,6 +851,7 @@ local function filtered(book,withLinks)
 end
 
 local function present(set,row)
+    if row.pool then return not row.out end
     if row.core then return true end
     if not row.owner then return included(set,row) end
     local ability=member(set.cards,row.owner)
@@ -785,7 +895,7 @@ end
 render=function(color,deckChange)
     local book=books[color]
     if not book then return end
-    if deckChange and book.library and not book.picker then return end
+    local pool=pools[book.library]
     local set=activeSet(book)
     local list,counts=filtered(book)
     local total=#list
@@ -793,7 +903,7 @@ render=function(color,deckChange)
     local selected=list[book.focus]
     local _,index=member(set.cards,selected and selected.id)
     book.index=index or 0
-    local edit=editor(Player[color]) and not book.library
+    local edit=editor(Player[color]) and (not book.library or pool~=nil)
     local design=styles[book.layout]
     local paperView=book.layout==2 and not book.detail
     local reading=selected~=nil and (book.detail or paperView)
@@ -929,12 +1039,33 @@ render=function(color,deckChange)
     -- Include/exclude only changes membership. Reuse the same controls on a
     -- full render, but skip layout, artwork and all core cells on a deck edit.
     local current=deckChange or selection()
-    caption('total',book.library and 'Core library   /   Read only' or
-        (#config.base[ABILITIES]+#current[ABILITIES])..' abilities      /      '..(#config.base[EFFECTS]+#current[EFFECTS])..' player effects')
-    label('setSwitch',set.enabled and 'Set ON' or 'Set OFF')
-    put('setSwitch','enabled',edit)
-    style('setSwitch','background',set.enabled and jade or design[4])
-    visible('restoreSet',grid and edit and set.enabled and count(set)<#controls(set))
+    caption('total',#current[ABILITIES]..' abilities      /      '..#current[EFFECTS]..' player effects')
+    visible('inCount',grid and pool)
+    visible('restoreSet',grid and edit and not book.library and set.enabled and count(set)<#controls(set))
+    if pool then
+        local n=count(pool)
+        local complete=n==#pool.cards
+        local clearAll=pool==pools.players and complete
+        caption('inCount',n..' of '..#pool.cards..' abilities IN')
+        label('setSwitch',clearAll and 'Remove all' or 'Include all')
+        put('setSwitch','enabled',edit and (not complete or clearAll))
+        style('setSwitch','background',clearAll and rust or complete and design[4] or jade)
+        if grid then
+            for i,row in ipairs(pool.cards) do
+                local id='mark'..i
+                visible(id,not paperView)
+                if not paperView then
+                    label(id,row.out and 'OUT' or 'IN')
+                    style(id,'background',row.out and rust or jade)
+                    put(id,'enabled',edit)
+                end
+            end
+        end
+    else
+        label('setSwitch',set.enabled and 'Set ON' or 'Set OFF')
+        put('setSwitch','enabled',edit)
+        style('setSwitch','background',set.enabled and jade or design[4])
+    end
     if grid and not book.library then
         for i,row in ipairs(list) do
             if not row.core then
@@ -973,16 +1104,25 @@ render=function(color,deckChange)
             highlight(tab,not book.library and group==set)
         end
     end
-    style('library','left',#config.sets<=2 and 271+171*#config.sets or 832)
+    local start=#config.sets<=3 and 202+159*#config.sets or 721
+    style('library','left',start)
     visible('library',grid and #config.library>0)
-    highlight('library',book.library)
-    visible('setSwitch',grid and not book.library)
+    highlight('library',book.library=='standard')
+    style('players','left',start+148)
+    visible('players',grid and pools.players)
+    highlight('players',book.library=='players')
+    visible('setSwitch',grid and (not book.library or (pool and edit)))
+    style('setSwitch','fontSize',pool and 17 or 20)
     for i=1,#styles do
         visible('layout'..i,grid)
         highlight('layout'..i,i==book.layout)
     end
     for id,title in pairs({all='All',abilities='Abilities',other='Non-abilities'}) do
-        visible(id,grid)
+        visible(id,grid and (book.library~='players' or id=='abilities'))
+        if id=='abilities' then
+            style(id,'left',book.library=='players' and 22 or 162)
+            style(id,'width',book.library=='players' and 223 or 173)
+        end
         label(id,title..'  '..counts[id])
         highlight(id,id==book.filter)
         put(id,'enabled',counts[id]>0)
@@ -1008,7 +1148,7 @@ render=function(color,deckChange)
     if left then
         place('leaf',17,topY,548,bottom-topY)
         place('indexTitle',40,topY+3,510,38)
-        caption('indexTitle',(book.library and 'Core library' or set.name)..'   /   '..total..(total==1 and ' card' or ' cards'))
+        caption('indexTitle',(pool and pool.name or book.library and 'Core library' or set.name)..'   /   '..total..(total==1 and ' card' or ' cards'))
     end
     local scrolling,offset=false,0
     -- Keep the scroll area laid out while a print is enlarged. Removing it
@@ -1063,9 +1203,22 @@ render=function(color,deckChange)
             end
         end
         for i=1,communitySlots do showCell('slot'..i,i<=n) end
-        for i,row in ipairs(config.library) do
-            showCell('core'..i,active[row.id])
-            if template['linked'..i] then visible('linked'..i,active[row.id] and not book.library) end
+        -- Share the existing clipped cells between the standard and player
+        -- sheets. Swapping tabs changes only this seat's crops and captions.
+        local source=libraryRows(book)
+        for i,base in ipairs(config.library) do
+            local row=source[i]
+            showCell('core'..i,row and active[row.id])
+            if i<=#(config.players or {}) then
+                local face=row or base
+                local crop=face.crop
+                local sheet='print'..i..'Sheet'
+                put(sheet,'image',face.art)
+                place(sheet,-(crop.cell%crop.cols)*144,-math.floor(crop.cell/crop.cols)*202,144*crop.cols,202*crop.rows)
+                caption('title'..i,face.name)
+                style('title'..i,'fontSize',nameSize(face.name))
+            end
+            if template['linked'..i] then visible('linked'..i,active[base.id] and not book.library) end
         end
         local line=math.floor((book.focus-1)/cols)
         local inLine=math.min(cols,total-line*cols)
@@ -1095,10 +1248,10 @@ render=function(color,deckChange)
         local row=selected
         local print=displayed(book,row)
         local title=row.name..((row.copies or 1)>1 and ' ×'..row.copies or '')
-        local canEdit=edit and not row.owner and not row.core
+        local canEdit=edit and not row.owner and (not row.core or (pool and row.pool))
         local preview=print~=chosen(row)
         local link=relation(row,print)
-        local family=(row.core and 'Core   /   ' or '')..(row.kind or 'Ability')
+        local family=(row.pool and pools[row.pool].name..'   /   ' or row.core and 'Core   /   ' or '')..(row.kind or 'Ability')
         if row.versions then family='v'..number(row,print)..'   '..print.label..(preview and '   (preview)' or '') end
         caption('family',family)
         caption('cardTitle',title)
@@ -1180,23 +1333,28 @@ local function spectator(player,book)
     end
     local function section(index)
         return function()
-            book.library=index==0
+            book.library=type(index)=='string' and index or nil
             if not book.library then book.setIndex=index end
-            resetView(book,book.library and 'all' or 'abilities')
+            resetView(book,'abilities')
         end
     end
     for i,group in ipairs(config.sets) do
         if i~=book.setIndex or book.library then action(group.name,section(i)) end
     end
-    if not book.library then action('Core library',section(0)) end
-    action('All cards',function() resetView(book) end)
-    action('Abilities',function() resetView(book,'abilities') end)
-    action('Non-abilities',function() resetView(book,'other') end)
+    local pool=pools[book.library]
+    if book.library~='standard' then action(pools.standard and 'Standard' or 'Core library',section('standard')) end
+    if pools.players and book.library~='players' then action('Players',section('players')) end
+    if book.library~='players' then
+        action('All cards',function() resetView(book) end)
+        action('Abilities',function() resetView(book,'abilities') end)
+        action('Non-abilities',function() resetView(book,'other') end)
+    end
     local first=math.floor((book.focus-1)/SPECTATOR_PAGE)*SPECTATOR_PAGE+1
     local function read(index) return function() focus(book,index) end end
     if first>1 then action('Previous page',read(first-SPECTATOR_PAGE)) end
     for i=first,math.min(#list,first+SPECTATOR_PAGE-1) do
-        action(list[i].name..'   /   '..(list[i].kind or 'Ability'),read(i))
+        local status=list[i].pool and (list[i].out and 'OUT' or 'IN') or list[i].kind or 'Ability'
+        action(list[i].name..'   /   '..status,read(i))
     end
     if #list>=first+SPECTATOR_PAGE then action('Next page',read(first+SPECTATOR_PAGE)) end
     if row and not book.library then
@@ -1209,7 +1367,9 @@ local function spectator(player,book)
             book.preview=other~=chosen(row) and other.id or nil
         end)
     end
-    if not book.library and editor(player) then
+    if pool and row and row.pool and editor(player) then
+        action((row.out and 'Add ' or 'Remove ')..row.name,function() changeSelection(player,pool,row) end)
+    elseif not book.library and editor(player) then
         action((set.enabled and 'Disable ' or 'Enable ')..set.name,function() changeSelection(player,set) end)
         if row and not row.owner and not row.core then
             if print~=chosen(row) then
@@ -1218,7 +1378,7 @@ local function spectator(player,book)
             action((included(set,row) and 'Remove ' or 'Add ')..row.name,function() changeSelection(player,set,row) end)
         end
     end
-    local heading=book.library and 'Core library' or set.name
+    local heading=pool and pool.name or book.library and 'Core library' or set.name
     local body=print and (heading..'   /   '..row.name..'\n'..print.text) or heading
     player.showOptionsDialog(body,names,1,function(_,i)
         if player.color=='Grey' and functions[i] then functions[i]() spectator(player,book) end
@@ -1343,10 +1503,17 @@ function albumAction(player,event)
     local control,numberText=id:match('^(%a+)(%d+)$')
     local slot=tonumber(numberText)
     local reading=book.detail or book.layout==2
-    if slot and slot>0 and not book.detail and (control=='face' or control=='pick' or control=='print') then
+    local pool=pools[book.library]
+    if control=='mark' then
+        local entry=pool and pool.cards[slot]
+        if not reading and entry and member(list,entry.id) and editor(player) then
+            changeSelection(player,pool,entry)
+        end
+        return
+    elseif slot and slot>0 and not book.detail and (control=='face' or control=='pick' or control=='print') then
         local entry
         if control=='print' then
-            local core=config.library[slot]
+            local core=libraryRows(book)[slot]
             if core then entry=member(list,core.id) end
         elseif list[slot] and not list[slot].core then entry=list[slot] end
         if not entry then return end
@@ -1359,13 +1526,16 @@ function albumAction(player,event)
         book.reveal=true
         book.detail=false
         book.preview=nil
-    elseif id=='library' or id:match('^tab[123]$') or id=='prevSet' or id=='nextSet' then
+    elseif id=='library' or (id=='players' and pools.players) then
+        book.library=id=='library' and 'standard' or 'players'
+        resetView(book,'abilities')
+    elseif id:match('^tab[123]$') or id=='prevSet' or id=='nextSet' then
         local target=book.setIndex
         if id:match('^tab') then target=3*math.floor((book.setIndex-1)/3)+tonumber(id:sub(-1))
-        elseif id~='library' then target=1+(book.setIndex-1+(id=='nextSet' and 1 or -1))%#config.sets end
+        else target=1+(book.setIndex-1+(id=='nextSet' and 1 or -1))%#config.sets end
         if not config.sets[target] then return end
-        book.setIndex,book.library=target,id=='library'
-        resetView(book,book.library and 'all' or 'abilities')
+        book.setIndex,book.library=target,nil
+        resetView(book,'abilities')
     elseif id=='all' or id=='abilities' or id=='other' then
         if counts[id]>0 then resetView(book,id) end
     elseif id=='anyKind' then resetView(book,'other')
@@ -1382,6 +1552,10 @@ function albumAction(player,event)
     elseif id=='returnGrid' or (id=='zoom' and book.detail) then
         book.detail=false
         if book.layout~=2 then book.preview=nil end
+    elseif id=='setSwitch' and pool and not book.detail and editor(player) then
+        if count(pool)<#pool.cards then changeSelection(player,pool,nil,true)
+        elseif pool==pools.players then changeSelection(player,pool) end
+        return
     elseif id=='setSwitch' and not book.library then
         changeSelection(player,set) return
     elseif id=='restoreSet' and not book.library then
@@ -1395,6 +1569,8 @@ function albumAction(player,event)
         elseif id=='version' and row.versions then
             local other=nextVersion(row,print)
             book.preview=other~=chosen(row) and other.id or nil
+        elseif id=='include' and pool and row.pool and editor(player) then
+            changeSelection(player,pool,row) return
         elseif id=='include' and not book.library and not row.core and not row.owner then
             if print~=chosen(row) then changeSelection(player,set,row,nil,print)
             else changeSelection(player,set,row) end
@@ -1473,6 +1649,14 @@ function onLoad(saved)
     config = JSON.decode(saved)
     if not config or config.version~=1 then return end
     config.library=config.library or {}
+    pools={}
+    if config.players then
+        pools.standard={name='Standard',pool=true,enabled=true,cards={}}
+        pools.players={name='Players',pool=true,enabled=true,cards=config.players}
+        for _,row in ipairs(config.library) do
+            if row.pool=='standard' then table.insert(pools.standard.cards,row) end
+        end
+    end
     config.previews=config.previews or {mode='all',page=1,shown={[config.sets[1].id]=true}}
     config.previews.perPage=pageSize(config.previews.perPage)
     featured=1
@@ -1488,7 +1672,7 @@ function onLoad(saved)
         -- click then costs the same as later ones, even on a saved table.
         if not setupEnded() then
             for _,stack in pairs(selection()) do
-                for _,entry in ipairs(stack) do cardData(entry) end
+                for _,entry in ipairs(stack) do if entry.raw and not entry.pool then cardData(entry) end end
             end
         end
         -- A saved table may already contain a page of temporary references.

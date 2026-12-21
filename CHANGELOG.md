@@ -1,5 +1,11 @@
 # SH Expansion changelog
 
+## v5.4.0 · Deck selection
+
+- Choose Standard and Players cards in the album.
+- Start and Start Draft now flag missing or extra cards before dealing.
+- Fixed false missing-card warnings after switching card states.
+
 ## v5.3.0 · Dekko's Set
 
 - Added Testament, Last Will and two artifacts to Dekko’s Set.

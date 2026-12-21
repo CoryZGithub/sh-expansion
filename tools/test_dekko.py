@@ -10,10 +10,10 @@ import test_gallery
 
 
 class AlbumBuild(unittest.TestCase):
-    def test_one_group_and_original_prints(self):
+    def test_dekko_group_and_original_prints(self):
         game = assemble(host=True)
         config = json.loads(top(game, GALLERY_GUID)["LuaScriptState"])
-        group, = config["sets"]
+        group = config["sets"][0]
         self.assertEqual((group["id"], group["name"]), ("dekko", "Dekko's Set"))
         self.assertFalse(group["enabled"])
         self.assertNotIn("ProjectURL", game)
@@ -413,7 +413,7 @@ class AlbumRuntime(unittest.TestCase):
             card.pop("ref")
             card.update(name=f"Sample {i+1}", id=f"example{i+1}")
             other["cards"].append(card)
-        data["sets"].append(other)
+        data["sets"].insert(1, other)
         self.boot(packed(data))
         self.g.open("White")
         self.click("tab2")
@@ -438,7 +438,7 @@ class AlbumRuntime(unittest.TestCase):
         self.assertEqual(g.document.nodes.browse.component, "tts.scroll")
         self.assertIn("browse", g.document.nodes.album.children.values())
         self.assertNotIn("zoom", g.document.nodes.shelf.children.values())
-        self.click("library", "layout2", "print89")
+        self.click("library", "all", "layout2", "print89")
         self.assertTrue(self.view("core89.visible"))
         self.assertEqual(self.view("cardTitle.text"), "Dagger of Compulsion")
         self.assertFalse(self.view("include.visible"))

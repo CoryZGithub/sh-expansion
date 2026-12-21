@@ -2605,8 +2605,44 @@ function onPlayerChangedColor(color)
 	end
 end
 
+-- Validate before setup assigns players, removes the Players deck or changes
+-- a zone. Fixed-deck saves do not have an album.
+function shxReadyForDeal(args)
+    local album = getObjectFromGUID('a0af10')
+    if not album then return true end
+    local seats = #getSeatedPlayers()
+    if not args.draft and options.zoneType == 6 then
+        for _,color in ipairs(GREY_PLAYABLE_COLORS) do
+            if greyPlayerSteamIds[color] then seats = seats + 1 end
+        end
+    end
+    local draws = seats * (args.draft and 4 or options.expansionAmount)
+    if not args.draft and bit32.band(options.expansionOptionEnabled, 8) == 8 then
+        local function countPowers(zones, open, hidden)
+            for _,guid in ipairs(zones) do
+                local zone = getObjectFromGUID(guid)
+                if zone then
+                    for _,card in ipairs(zone.getObjects()) do
+                        if open(card) or hidden(card) then draws = draws + 1 end
+                    end
+                end
+            end
+        end
+        countPowers(liberal_zone_guids, isBoardCardBelowAbility, isBoardCardBelowHiddenAbility)
+        countPowers(fascist_zone_guids, isBoardCardAboveAbility, isBoardCardAboveHiddenAbility)
+    end
+    local ok,result = pcall(function()
+        return album.call('galleryValidate', {draws=draws, draft=args.draft})
+    end)
+    if ok and result == true then return true end
+    local why = ok and type(result)=='string' and result or 'The album could not check the decks. Reload the setup save.'
+    broadcastToColor((args.draft and 'Cannot draft. ' or 'Cannot start. ') .. why, args.color, {1,0.8,0.45})
+    return false
+end
+
 function setupStart(clickedObject, playerColor)
 	if Player[playerColor].admin then
+        if not shxReadyForDeal({color=playerColor}) then return end
 		startLuaCoroutine(Global, 'setupCoroutine')
 	else
 		broadcastToColor('Only the host or a promoted player can start the game.', playerColor, {1,0,0})
@@ -2736,7 +2772,7 @@ function setupCoroutine()
 		if bit32.band(options.expansionOptionEnabled, 8) == 8 then
 			Wait.frames(function() setupPowerAbilities(abilitiesDeck) end, 2)
 		end
-	else
+	elseif not getObjectFromGUID('a0af10') then
 		local tmpZone = getObjectFromGUID(ABILITIESPILE_ZONE_GUID)
 		if tmpZone then
 			local inZone = tmpZone.getObjects()

@@ -14,7 +14,7 @@ Reveal one card at a time. A waiting player may withdraw before revealing, witho
 
 **Blackmailer v1** covers one ballot. Resolve any payment immediately after ballot reveal, before Anarchist, Decider, Runoff and other abilities. The ability received is free. A revote does not carry over the v1 demand. See [both versions and the dispute control](../additions/Playing.md#blackmailer).
 
-**Runoff** targets a different eligible Chancellor who downvoted, so Puppeteer can redirect it to another valid target. [Wager, Scavenger and Benefactor](../additions/Playing.md) use the current table rulings for their draws, death timing and enchantments.
+**Runoff** targets a different eligible Chancellor, regardless of their previous vote. Puppeteer can redirect it to another valid target. [Wager, Scavenger and Benefactor](../additions/Playing.md) use the current table rulings for their draws, death timing and enchantments.
 
 ## Using the original rules
 

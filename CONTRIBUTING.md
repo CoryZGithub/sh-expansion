@@ -2,6 +2,8 @@
 
 Start with [the GitHub project](https://github.com/CoryZGithub/sh-expansion). You can build a playable table from the source and your own Workshop copy. You don’t need anyone’s saved game.
 
+For ideas only, use [the three-step player guide](MAKE_A_SET.md). To implement a new set, start with [the creator guide and AI prompt](sets/CREATING.md). You can propose rules and preview a card before installing the Workshop table. Follow the steps below when you want to test it in the game.
+
 ## Get a working copy
 
 1. On GitHub, [fork the project](https://github.com/CoryZGithub/sh-expansion/fork). This gives you a copy under your account.
@@ -14,8 +16,8 @@ Start with [the GitHub project](https://github.com/CoryZGithub/sh-expansion). Yo
    python tools/expansion.py check --host
    ```
 
-5. Copy `build/host/TS_Save_1055703.json` into `Documents\My Games\Tabletop Simulator\Saves`. If that number is taken, give the copy an unused `TS_Save_<number>.json` filename.
-6. Open **Games → Saved Games → Secret Hitler Expansion v5.3.0**. Click **Set OFF** under the reference cards before starting to enable [Dekko’s Set](sets/README.md).
+5. Copy `build/host/TS_Save_1055707.json` into `Documents\My Games\Tabletop Simulator\Saves`. If that number is taken, give the copy an unused `TS_Save_<number>.json` filename.
+6. Open **Games → Saved Games → Secret Hitler Expansion v5.4.0**. Click **Set OFF** under the reference cards before starting to enable [Dekko’s Set](sets/README.md).
 
 If the builder reports an unrecognized Workshop revision, share the error with the maintainer so the two revisions can be compared. The [build notes](README.md#commands) explain the source check.
 
@@ -23,6 +25,7 @@ If the builder reports an unrecognized Workshop revision, share the error with t
 
 | To change | Start here |
 | --- | --- |
+| A new creator’s set | [Card design and album registration](sets/CREATING.md) |
 | Ability actions or election rules | [Global Lua](tts/Global/global.lua) and the [script guide](core/Scripting.md) |
 | A card’s wording, symbols or art | [Ability files and printing](additions/README.md) |
 | The set album or available versions | [Set guide](sets/README.md) |

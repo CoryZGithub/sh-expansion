@@ -1,6 +1,6 @@
 # Dekko’s Set · Manual cards
 
-Use **Open album → Dekko’s Set** in **Secret Hitler Expansion v5.3.0**. Under **Abilities**, choose Testament to see its link to Last Will. **Non-abilities** shows both artifacts and both effect designs. Use **All** to see them together.
+Use **Open album → Dekko’s Set** in **Secret Hitler Expansion v5.4.0**. Under **Abilities**, choose Testament to see its link to Last Will. **Non-abilities** shows both artifacts and both effect designs. Use **All** to see them together.
 
 Resolve these cards by hand. Declare face down and resolve simultaneous reveals from the President’s left in house order.
 

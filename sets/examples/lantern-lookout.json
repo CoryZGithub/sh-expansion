@@ -1,0 +1,11 @@
+{
+  "name": "Lookout",
+  "symbols": ["lock"],
+  "fontSize": 34,
+  "lines": [
+    "[FF4040][Before voting,]",
+    "[FFFFFF]look at the top policy tile.",
+    "You may move it to the bottom",
+    "of the policy deck.[-]"
+  ]
+}

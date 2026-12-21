@@ -1,10 +1,10 @@
 # Playing the nine scripted abilities
 
-Load **Games → Saved Games → Secret Hitler Expansion v5.3.0**. The host or a promoted player can click **Set OFF** before the game or draft starts to add [Dekko’s Set](../sets/README.md). Nine abilities have Play controls. The tenth, Testament, and its related effect are [played by hand](../sets/legacy/README.md), as are Deed of Inheritance and Chalice of Accord.
+Load **Games → Saved Games → Secret Hitler Expansion v5.4.0**. The host or a promoted player can click **Set OFF** before the game or draft starts to add [Dekko’s Set](../sets/README.md). Nine abilities have Play controls. The tenth, Testament, and its related effect are [played by hand](../sets/legacy/README.md), as are Deed of Inheritance and Chalice of Accord.
 
 ## Playtest scope
 
-For a separate test, build and install **SH Expansion - Hotseat Practice v5.3.0** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
+For a separate test, build and install **SH Expansion - Hotseat Practice v5.4.0** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
 
 ![Practice controls from v4, before the card revisions](../assets/abilities/practice-cards-v4.png)
 
@@ -69,7 +69,7 @@ Indomitable protects immediately. If it lands first, a player waiting to use Sab
 
 ### Blackmailer
 
-Use the [version button in the album](../sets/README.md#choose-a-version) before **Start** or **Start Draft**. Both versions let the target vote normally. The table sees who played Blackmailer on whom. Only the target receives the demand. In Hotseat it appears under **End Turn** on that seat’s turn and clears on handoff. The table settles Lobbyist and other exceptions.
+Use the [version button in the album](../sets/README.md#choose-the-deck) before **Start** or **Start Draft**. Both versions let the target vote normally. The table sees who played Blackmailer on whom. Only the target receives the demand. In Hotseat it appears under **End Turn** on that seat’s turn and clears on handoff. The table settles Lobbyist and other exceptions.
 
 #### [v2 · Three rounds](../assets/abilities/blackmailer-v5-2-3.png)
 

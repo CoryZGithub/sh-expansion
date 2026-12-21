@@ -2,7 +2,7 @@
 // npm install --prefix .local --no-audit --no-fund @napi-rs/canvas@1.2.1
 // node tools/render_cards.cjs
 const {createCanvas, loadImage, Path2D, GlobalFonts} = require('../.local/node_modules/@napi-rs/canvas')
-const {readFileSync, writeFileSync} = require('node:fs')
+const {mkdirSync, readFileSync, writeFileSync} = require('node:fs')
 const path = require('node:path')
 const root = path.resolve(__dirname, '..')
 const out = path.join(root, 'assets', 'abilities')
@@ -99,13 +99,35 @@ const settings = {
   ]]
 }
 
-async function render(id) {
+// An unpublished ability can use the same frame without adding it to the
+// catalog, editing the released layouts or supplying a public URL.
+async function draftAbility(id) {
+  if (!/^[a-z][a-z0-9_-]{0,47}$/.test(id || '')) throw new Error('Expected --draft <card-id>')
+  const input = path.join(root, 'inbox', id)
+  const {name, symbols=[], lines, fontSize=34} = JSON.parse(readFileSync(input+'.json', 'utf8'))
+  if (typeof name!=='string' || !name.trim() || name!==name.trim() || name.length>26 || /[<>\[\]&\x00-\x1f]/.test(name))
+    throw new Error('Use a plain card name of up to 26 characters')
+  if (!Array.isArray(lines) || !lines.length || !lines.every(line=>typeof line==='string' && line.trim()))
+    throw new Error('Supply one nonempty string per printed line')
+  if (!Number.isInteger(fontSize) || fontSize<29 || fontSize>42) throw new Error('Use a body size from 29 to 42')
+  if (!Array.isArray(symbols) || new Set(symbols).size!==symbols.length) throw new Error('Check the interaction symbols')
+  const description = lines.map(line=>line.trim()).join(' ')
+  const plain = lines.map(line=>line.replace(/\[(?:[0-9a-fA-F]{6}|-)\]/g,'').trim().replace(/\s+/g,' '))
+  if (plain.some(line=>!line)) throw new Error('Each line needs printable text')
+  const folder = path.join(root,'build','drafts')
+  mkdirSync(folder,{recursive:true})
+  const spec = {name,description,symbols}
+  await render(id, {spec, input:input+'.png', output:path.join(folder,id+'.png'), layout:[fontSize,plain]})
+  writeFileSync(path.join(folder,id+'.json'),JSON.stringify(spec,null,2)+'\n')
+}
+
+async function render(id, draft) {
   const folder = ({'blackmailer-one-vote':'sets/versions', blackmailed:'sets/effects'})[id] || 'additions'
-  const card = JSON.parse(readFileSync(path.join(root, folder, id + '.json'), 'utf8'))
+  const card = draft ? draft.spec : JSON.parse(readFileSync(path.join(root, folder, id + '.json'), 'utf8'))
   const effect = card.kind==='Effect'
   const portrait = id === 'blackmailer-one-vote' ? 'blackmailer' : id
   const artFile = effect ? 'blackmailed-lace.png' : path.join('anime', portrait + '.png')
-  const art = await loadImage(path.join(out, 'art', artFile))
+  const art = await loadImage(draft ? draft.input : path.join(out, 'art', artFile))
   if (!effect && (art.width !== 640 || art.height !== 960)) throw new Error('Expected 640 × 960 portrait for ' + id)
   const canvas = createCanvas(750, 1050), ctx = canvas.getContext('2d')
   ctx.fillStyle = '#030304'
@@ -137,10 +159,11 @@ async function render(id) {
   if (effect) {
     ctx.drawImage(art,55,-3,640,640)
   } else ctx.drawImage(art,55,54,640,960)
-  const [fontSize, lines] = settings[id]
-  const sections=({conspirator:[3,6,10], smuggler:[4,6], 'blackmailer-one-vote':[3], blackmailed:[3,7], wager:[3,6,8]})[id] || []
+  const [fontSize, lines] = draft ? draft.layout : settings[id]
+  const sections=draft ? [] : ({conspirator:[3,6,10], smuggler:[4,6], 'blackmailer-one-vote':[3], blackmailed:[3,7], wager:[3,6,8]})[id] || []
   const bottom=effect ? 923 : 829, lineHeight=fontSize*(sections.length ? 1.11 : 1.17)
   const top=bottom-lineHeight*lines.length-9*sections.length
+  if (draft && top<300) throw new Error('Too many lines. Shorten the rules to leave room for the illustration.')
   ctx.fillStyle=gradient(0,top-58,0,915,[[0,'#05041000'],[.24,'#07041762'],[.88,'#060414a6'],[1,'#000000b0']])
   if (!effect) ctx.fillRect(50,top-58,650,Math.max(420,980-top))
   ctx.restore()
@@ -189,6 +212,7 @@ async function render(id) {
   // Letter positions follow the ribbon's curve.
   ctx.fillStyle='#0c080a';ctx.font='bold 54px CardTitle'
   let cursor=-ctx.measureText(card.name).width/2
+  if (draft && -2*cursor>432) throw new Error('Shorten the name to fit the ribbon')
   for (const c of card.name) {
     const width=ctx.measureText(c).width, x=cursor+width/2
     ctx.save(); ctx.translate(375+x,932-x*x*.00054);ctx.rotate(-.00108*x)
@@ -233,6 +257,7 @@ async function render(id) {
     if(/^\[(?:[0-9A-Fa-f]{6}|-)\]$/.test(run)) color=run.slice(1,-1)
     else if (run.trim()) for(const text of run.trim().split(/\s+/)) words.push({text,color:palette[color]})
   }
+  if (draft && words.some(w=>!w.color)) throw new Error('Use the album palette and put [-] at the end')
   if(words.map(w=>w.text).join(' ')!==lines.join(' ')) throw new Error(id+' print and hover text differ')
   ctx.font=fontSize+'px CardBody'
   ctx.lineWidth=7.4;ctx.strokeStyle='#080407'
@@ -252,11 +277,17 @@ async function render(id) {
     }
     ctx.restore()
   })
-  writeFileSync(path.join(out,card.face_file),canvas.toBuffer('image/png'))
+  writeFileSync(draft ? draft.output : path.join(out,card.face_file),canvas.toBuffer('image/png'))
   console.log('Printed '+id+' at 750 x 1050')
 }
 const selected=process.argv.slice(2)
-;(async()=>{for(const name of selected.length ? selected : Object.keys(settings)){
-  if (!Object.hasOwn(settings,name)) throw new Error('Unknown ability '+name)
-  await render(name)
-}})()
+;(async()=>{
+  if (selected[0]==='--draft') {
+    if (selected.length!==2) throw new Error('Expected --draft <card-id>')
+    return draftAbility(selected[1])
+  }
+  for(const name of selected.length ? selected : Object.keys(settings)){
+    if (!Object.hasOwn(settings,name)) throw new Error('Unknown ability '+name)
+    await render(name)
+  }
+})()

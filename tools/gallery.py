@@ -16,6 +16,8 @@ SETS = ROOT / "sets"
 TITLE = f"Secret Hitler Expansion {VERSION}"
 PREVIEW_GRID = dict(x=-83.15, y=1.1, dx=5.84, dz=8.2, scale=3.9)
 PIECE_TYPES = {"Artifact": 122400, "Enchantment": 133519, "Effect": 133506, "Drink": 132200}
+PLAYERS = "ddc58a"
+PLAYER_SHEETS = (15481, 15482)
 
 
 def packed(value):
@@ -72,6 +74,43 @@ def printed_library(table):
                          text=card["text"], core=True, copies=len(card["card_ids"]),
                          art=deck["FaceURL"], crop=dict(cols=cols, rows=height, cell=cell)))
     return rows
+
+
+def album_pools(table, library):
+    """Use the original player deck as a reference. Deal distinct copies with
+    the standard back so nobody can spot a player card in a face-down hand.
+    """
+    standard = top(table, ABILITIES)
+    cards = {c["CardID"]: c for c in standard["ContainedObjects"]}
+    for row in library:
+        if row["kind"] == "Ability":
+            card = cards[int(row["id"].removeprefix("core-"))]
+            require(plain(card["Nickname"]).replace("-", " ") == row["name"],
+                    f"Check {row['name']} in the ability deck")
+            row.update(pool="standard", guid=card["GUID"], nickname=card["Nickname"], raw=packed(card))
+    require(sum(r.get("pool") == "standard" for r in library) == 60, "Expected 60 standard prints")
+    back = standard["CustomDeck"]["1324"]["BackURL"]
+    occupied = {o.get("GUID") for o in walk(table)}
+    used = {int(k) for o in walk(table) for k in o.get("CustomDeck", {})}
+    players = []
+    for original in sorted(top(table, PLAYERS)["ContainedObjects"], key=lambda c: c["CardID"]):
+        card = copy.deepcopy(original)
+        cell = card["CardID"] % 100
+        for state, face in enumerate([card, card["States"]["2"]], 1):
+            sheet, index = divmod(face["CardID"], 100)
+            layout = face["CustomDeck"][str(sheet)]
+            guid, target = f"e5{cell:02x}{state:02x}", PLAYER_SHEETS[state-1]
+            require(guid not in occupied and target not in used and index == cell, "Player card ID conflict")
+            occupied.add(guid)
+            layout.update(BackURL=back, BackIsHidden=True, UniqueBack=False)
+            face.update(GUID=guid, CardID=target * 100 + cell, CustomDeck={str(target): layout})
+        front = card["CustomDeck"][str(PLAYER_SHEETS[0])]
+        players.append(dict(id=f"player-{cell}", pool="players", core=True, out=True, kind="Ability",
+                            name=plain(card["Nickname"]), nickname=card["Nickname"], guid=card["GUID"],
+                            text=plain(card["Description"]), art=front["FaceURL"], raw=packed(card),
+                            crop=dict(cols=front["NumWidth"], rows=front["NumHeight"], cell=cell)))
+    require(len(players) == 45, "Expected 45 player prints")
+    return players
 
 
 def supporting_card(table, spec, *, hosted=True, extra_copy=False):
@@ -206,6 +245,7 @@ def compile_catalog(table, config, specs, folder=SETS):
             data["pieces"][key] = piece
     ids, names, registered, needed, omit = set(), set(), set(), set(), set()
     sheets = {key for node in walk(table) for key in node.get("CustomDeck", {})}
+    sheets.update(map(str, PLAYER_SHEETS))
     def link_pieces(info, row):
         links = row.get("uses", [])
         require(isinstance(links, list) and len(links) == len(set(links))
@@ -303,6 +343,9 @@ def compile_catalog(table, config, specs, folder=SETS):
             "Each installed ability needs an album")
     require(used == data["pieces"].keys(), "Unreferenced piece in catalog")
     require(not any(o.get("GUID") == GALLERY_GUID for o in walk(table)), "Gallery GUID already used")
+    # Check the reserved player GUIDs against every creator's cards and states
+    # before removing disabled sets from the physical setup decks.
+    data["players"] = album_pools(table, library)
     trim_deck(table, ABILITIES, omit)
     trim_deck(table, EFFECTS, {v["guid"] for k, v in data["pieces"].items()
                                if not v.get("core") and k not in needed})

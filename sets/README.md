@@ -1,6 +1,6 @@
 # Community sets
 
-Load **Games → Saved Games → Secret Hitler Expansion v5.3.0**. Find the green strip below the ten reference cards beside the player tribute. The table starts undealt with **Set OFF**. Choose Grey to leave all seats open. Hotseat assigns its own local players.
+Load **Games → Saved Games → Secret Hitler Expansion v5.4.0**. Find the green strip below the ten reference cards beside the player tribute. The table starts undealt with **Set OFF**. Choose Grey to leave all seats open. Hotseat assigns its own local players.
 
 ## Choose the table previews
 
@@ -25,23 +25,29 @@ Click **Open album** or right-click the table and choose **Community set albums*
 
 The arrows on an enlarged card step through the filtered list. Switching layouts keeps the selected card in view. Changing the set or filter starts at the top.
 
-**All** shows Dekko’s 14 designs. **Non-abilities** shows the two artifacts and two effects. Last Will has two copies for Mimic. Open Benefactor, Pactmaker or Wager to follow links to enchantments, artifacts or Unpopular. **Core library** lets you browse the 60 standard abilities and 29 supporting designs. Browsing never edits the deck.
+**All** shows Dekko’s 14 designs. **Non-abilities** shows the two artifacts and two effects. Last Will has two copies for Mimic. Open Benefactor, Pactmaker or Wager to follow links to enchantments, artifacts or Unpopular. Open **Standard → Non-abilities** to browse the 29 supporting designs. These stay read-only.
 
 Each seated player has a private view. Hotseat closes the outgoing player’s album on a handoff. Spectators share Grey, so **Open album** gives a spectator a private text menu.
 
 ## Choose the deck
 
-The host or a promoted player can change the selection before **Start** or **Start Draft**. After that, the album stays open for reading. Return any moved cards to their decks before editing.
+The host or a promoted player can change the selection before **Start** or **Start Draft**. After that, the album stays open for reading.
+
+**Standard** starts with all 60 abilities IN. **Players** starts with all 45 OUT. Change them in the album. The reference sheets stay as printed. Choosing a player card adds a copy with the normal ability back. Leave the blue Players deck in place. Setup removes it when the game starts.
+
+Shuffling and switching between card states are fine. Before dealing, the table checks both setup piles against the album and counts the cards needed for players and board powers. If you took a card out to read it, return it to its deck and press **Start** again. Only the person who pressed the button gets the warning.
 
 | Action | Result |
 | --- | --- |
 | **Set OFF** | Enable the set, restoring its last selection. The first click includes all ten abilities and both artifacts. |
-| **Set ON** | Remove the set and return to the standard decks. |
-| **IN** or **OUT** in Card Wall | Toggle one ability or artifact in an enabled set. |
+| **Set ON** | Remove that creator’s set. Other selections stay intact. |
+| **IN** or **OUT** in Card Wall | Toggle one ability or an enabled set’s artifact. |
 | **Add to deck** or **Remove from deck** | Change the card you’re viewing. Adding one card while its set is off enables only that card. Linked effects follow their source ability. |
-| **Include all** | Restore every excluded card in the set. |
+| **Include all** | Restore every excluded card in the current tab. On a full Players tab, **Remove all** clears the player copies. |
 
 Select **Blackmailer → Other print** to preview the alternative privately. **Use v1** or **Use v2** applies the choice to the whole table, keeping exclusions intact. Only v2 adds the Blackmailed effect. Both versions use one ability slot. See [Blackmailer](../additions/Playing.md#blackmailer) for payment and timing.
+
+With the default Standard and Players selections, the deck sizes are as follows.
 
 | Selection | Abilities | Player Effects |
 | --- | ---: | ---: |
@@ -53,6 +59,8 @@ A saved setup remembers versions and exclusions. The [nine scripted abilities](.
 
 ## How another set fits
 
+Start with the [creator guide and copyable AI prompt](CREATING.md). It covers wording, art, a private print preview and adding an album entry.
+
 The [catalog](catalog.json) controls the [gallery build](../tools/gallery.py). Each creator has one tab. Switching tabs leaves the shared table previews alone. Only the first creator is shown on a fresh table. Other sets share the same display when selected. The two new artifacts have their own entries under `artifacts`. Testament includes both physical Last Will IDs under `uses`.
 
 - The existing nine IDs refer to [the original addition files](../additions/). For a future album, put each hosted card definition in `sets/abilities/<id>.json` and list its ID under one set. The builder uses the same name, description, sheet, GUID and face URL fields as an existing addition. Omit the physical reference slot. Only catalog entries are included in the gallery.
@@ -62,4 +70,4 @@ The [catalog](catalog.json) controls the [gallery build](../tools/gallery.py). E
 - A new physical piece has a name, description, kind, unique GUID, unique sheet number and hosted `face_url` under `pieces`. The supported families are Artifact, Enchantment, Drink and Effect. The first active ability that needs it adds one copy to Player Effects. The last removal takes it out. Existing artifacts and enchantments stay available. Wager creates a separate Unpopular marker at the start of the next round after a loss.
 - The catalog handles selection and display. New scripted interactions and State 2 behavior need their own implementation and tests. No publishing step or automatic contribution import is part of this build.
 
-Run `python tools/expansion.py build` to rebuild v5.3.0. Run `python tools/live_check.py` to verify the linked table. Both commands default to the album and still accept `--latest` and `--gallery`. The live check respects saved exclusions and skips physical deck comparisons once dealing begins.
+Run `python tools/expansion.py build` to rebuild v5.4.0. Run `python tools/live_check.py` to verify the linked table. Both commands default to the album and still accept `--latest` and `--gallery`. The live check respects saved exclusions and skips physical deck comparisons once dealing begins.

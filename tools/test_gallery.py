@@ -19,6 +19,15 @@ def fixture(table, count=11, enabled=False):
     """Two test albums share one optional artifact. No fixtures go into the build."""
     trim_deck(table, EFFECTS, {"a0af64"})
     cfg = json.loads((SETS / "catalog.json").read_bytes())
+    # The temporary directory contains just the two fixture sets. Keep the
+    # built-in Dekko group and its dependencies, independent of later creators.
+    dekko = next(group for group in cfg["sets"] if group["id"] == "dekko")
+    cfg["sets"] = [dekko]
+    used = set(dekko.get("artifacts", []))
+    for row in dekko["cards"]:
+        for version in [row, *row.get("versions", [])]:
+            used.update(version.get("uses", []))
+    cfg["pieces"] = {k: v for k, v in cfg["pieces"].items() if k in used}
     cfg["pieces"]["test"] = dict(name="Fixture", kind="Artifact", guid="c8cc00",
                                  sheet=9091, description="A test.", face_url="https://assets.invalid/p.png")
     with tempfile.TemporaryDirectory() as tmp:
@@ -108,8 +117,11 @@ class GalleryBuild(unittest.TestCase):
         self.assertFalse(panel["Hands"] or panel["Snap"])
         self.assertNotIn("file://", packed(panel).lower())
         data = json.loads(panel["LuaScriptState"])
-        self.assertEqual([s["name"] for s in data["sets"]], ["Dekko's Set"])
-        self.assertFalse(data["sets"][0]["enabled"])
+        catalog = json.loads((SETS / "catalog.json").read_bytes())
+        self.assertEqual([(s["id"], s["name"]) for s in data["sets"]],
+                         [(s["id"], s["name"]) for s in catalog["sets"]])
+        self.assertTrue(all(not s["enabled"] for s in data["sets"]))
+        self.assertEqual(data["previews"]["shown"], {s["id"]: s["id"] == "dekko" for s in data["sets"]})
         for card, entry in zip(top(base, ABILITIES)["ContainedObjects"][60:],
                                data["sets"][0]["cards"][:9], strict=True):
             self.assertEqual(json.loads(entry["raw"]), card)
@@ -168,6 +180,18 @@ class GalleryBuild(unittest.TestCase):
         self.assertEqual(text["benefactor"], "[Right after another player reveals an ability,] "
                          "Equip a random enchantment to their ability.")
 
+    def test_disabled_creator_cannot_reuse_player_copy_ids(self):
+        for guid, sheet in (("e50001", 9171), ("e50002", 9171), ("caf220", 15481), ("caf220", 15482)):
+            with self.subTest(guid=guid, sheet=sheet):
+                cfg = json.loads((SETS / "catalog.json").read_bytes())
+                cfg["pieces"]["collision"] = dict(name="Collision", kind="Artifact", guid=guid,
+                    sheet=sheet, description="Test", face_url="https://assets.invalid/test.png")
+                cfg["sets"][0]["artifacts"].append("collision")
+                table = assemble(multiplayer=True)
+                trim_deck(table, EFFECTS, {"a0af64"})
+                with self.assertRaisesRegex(ValueError, "Player card ID conflict"):
+                    compile_catalog(table, cfg, additions())
+
     def test_reject_bad_registrations(self):
         for invalid in ("path", "duplicate", "missing", "link", "joke", "invalid", "repeat"):
             cfg = json.loads((SETS / "catalog.json").read_bytes())
@@ -204,6 +228,7 @@ function install(raw)
     local guid = d.GUID
     local o = {tag=d.Name, id=guid}
     o.getGUID=function() return guid end
+    o.getName=function() return d.Nickname end
     o.getJSON=function() return raw end
     o.getData=function() return objectData(raw) end
     o.getPosition=function() return {z=d.Transform.posZ} end
@@ -231,7 +256,7 @@ function spawnObjectData(params)
     for _,card in ipairs(d.ContainedObjects) do
         local sheet=math.floor(card.CardID/100)
         assert(card.CustomDeck[sheet] and d.CustomDeck[sheet])
-        if card.States then assert(card.States[2]) end
+        if card.States then assert(card.States[1] or card.States[2]) end
     end
     return install(JSON.encode(d))
 end
@@ -367,12 +392,12 @@ end
 """
 
 
-def native(value):
-    """Convert Lua's dense arrays without losing the sheet keys in CustomDeck."""
+def native(value, mapping=False):
+    """Sheet and state maps stay dictionaries even if their only key is 1."""
     if not hasattr(value, "items"):
         return value
-    data = {k: native(v) for k, v in value.items()}
-    if data and all(isinstance(k, int) for k in data) and min(data) == 1 and max(data) == len(data):
+    data = {k: native(v, k in ("CustomDeck", "States")) for k, v in value.items()}
+    if not mapping and data and all(isinstance(k, int) for k in data) and min(data) == 1 and max(data) == len(data):
         return [data[k] for k in range(1, len(data)+1)]
     return data
 

@@ -169,6 +169,7 @@ function setupStart(clickedObject, playerColor)
             return
         end
 
+        if not Global.call('shxReadyForDeal',{color=playerColor,draft=true}) then return end
         Global.call('deleteCustomBoardCards')
         local options = Global.getTable('options')
         options.shufflePlayers = false
@@ -349,12 +350,16 @@ function dealCoroutine()
     abilityDeck.shuffle()
     numPlayers = #seatedTable
 
+    local drafted = {}
     for i = 1, numPlayers do
         for j = 1,4 do
             card = abilityDeck.takeObject(params[j])
+            drafted[#drafted+1] = card.getGUID()
         end
         sleep(0.2)
     end
+    local album = getObjectFromGUID('a0af10')
+    if album then album.call('galleryDrafted',drafted) end
     sleep(0.1)
     draftDeck = spawnObject(objParam)
     draftDeck.setCustomObject(customParam)

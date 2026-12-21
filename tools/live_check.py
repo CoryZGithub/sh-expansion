@@ -69,7 +69,11 @@ def check_artwork(read, expected):
         for url in raw:gmatch('https://steamusercontent%-a%.akamaihd%.net/ugc/%d+/%x+/') do
             counts[url] = (counts[url] or 0) + 1
         end
-        result[guid] = counts
+        local active = {}
+        if obj.tag == 'Deck' then
+            for _,card in ipairs(obj.getObjects()) do active[card.guid]=true end
+        end
+        result[guid] = {urls=counts,active=active}
     end
     return JSON.encode(result)
     """.replace("OBJECT_IDS", json.dumps(guids))
@@ -77,22 +81,48 @@ def check_artwork(read, expected):
     require(value.startswith("{"), f"Cannot verify multiplayer artwork ({value})")
     counts = json.loads(value)
     for guid in guids:
-        raw = json.dumps(top(expected, guid))
+        obj = top(expected, guid)
+        if guid in (ABILITIES, EFFECTS):
+            # A State 2 card also registers its sheet at deck level. Both
+            # prints still appear on the card, regardless of which is active.
+            active = counts[guid]["active"]
+            sheets = {}
+            for card in obj["ContainedObjects"]:
+                face = next((s for s in card.get("States", {}).values() if s["GUID"] in active), card)
+                key = str(face["CardID"] // 100)
+                sheets[key] = face["CustomDeck"][key]
+            obj = dict(obj, CustomDeck=sheets)
+        raw = json.dumps(obj)
         links = Counter(re.findall(r"https://steamusercontent-a\.akamaihd\.net/ugc/\d+/[0-9a-fA-F]+/", raw))
-        require(links and links == counts.get(guid), f"Unexpected Steam Cloud images on {guid}")
+        require(links and links == counts[guid]["urls"], f"Unexpected Steam Cloud images on {guid}")
     print("Steam Cloud images match the multiplayer deck and reference tiles.")
 
 
 def check_gallery(read, expected):
     """Respect saved exclusions while checking the linked scripts and physical decks."""
+    # The full catalog with both card states exceeds the CLI's per-call string
+    # budget. Let the game's Lua runtime count string offsets for non-ASCII text.
     query = """
     local panel = getObjectFromGUID('a0af10')
     if not panel or not getObjectFromGUID('03b376') then return 'missing gallery or player tribute' end
-    return panel.call('onSave')
+    local raw = panel.call('onSave')
+    local first = START_BYTE
+    local last = first + 199999
+    while last < #raw and raw:byte(last+1) >= 128 and raw:byte(last+1) < 192 do last=last-1 end
+    return tostring(last < #raw and last+1 or 0)..'/'..raw:sub(first,last)
     """
-    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
-    require(value and value.startswith("{"), f"Check the set gallery ({value})")
-    actual = json.loads(value)
+    parts, first = [], 1
+    while True:
+        script = query.replace("START_BYTE", str(first))
+        chunk = read("call", "lua.run", "--args", json.dumps({"script": script}))["value"]
+        offset, _, data = (chunk or "").partition("/")
+        require(offset.isdigit() and data, "Check the set gallery and player tribute")
+        parts.append(data)
+        if offset == "0":
+            break
+        require(int(offset) > first, "Invalid album page")
+        first = int(offset)
+    actual = json.loads("".join(parts))
     # Optional public Highlight Players markings can differ from the blank setup.
     actual.pop("marks", None)
     compiled = json.loads(top(expected, GALLERY_GUID)["LuaScriptState"])
@@ -105,6 +135,19 @@ def check_gallery(read, expected):
             type(previews.get("page")) is int and previews["page"] >= 1 and
             previews.get("shown", {}).keys() == baseline["shown"].keys() and
             all(type(v) is bool for v in previews["shown"].values()), "Unexpected preview settings")
+    drafted = actual.pop("drafted", None)
+    abilities = []
+    for key in ("library", "players"):
+        require(key in actual, "Load the updated album save")
+        for row in actual[key]:
+            if not row.get("pool"):
+                continue
+            removed = row.pop("out", False)
+            require(type(removed) is bool, "Invalid ability selection")
+            if not removed:
+                abilities.append(json.loads(row["raw"]))
+            if key == "players":
+                row["out"] = True
     needed, additions = set(), []
     for group, original in zip(actual["sets"], compiled["sets"]):
         enabled = group["enabled"]
@@ -133,15 +176,16 @@ def check_gallery(read, expected):
     require(actual == compiled, "Set definitions or linked effects changed")
     pieces = [json.loads(piece["raw"]) for key, piece in actual["pieces"].items()
               if key in needed and not piece.get("core")]
-    for guid, chosen in ((ABILITIES, additions), (EFFECTS, pieces)):
+    for guid, chosen in ((ABILITIES, abilities + additions), (EFFECTS, pieces)):
         deck = top(expected, guid)
-        base = len(compiled["base"][guid])
+        base = len(compiled["base"][guid]) if guid == EFFECTS else 0
         cards = deck["ContainedObjects"][:base] + chosen
         deck["ContainedObjects"] = cards
         deck["DeckIDs"] = [c["CardID"] for c in cards]
         deck["CustomDeck"] = {str(c["CardID"] // 100): c["CustomDeck"][str(c["CardID"] // 100)]
                               for c in cards}
-    print(f"Gallery has {len(additions)} selected additions and {len(pieces)} new effects.")
+    print(f"Album has {len(abilities)} standard and player abilities, {len(additions)} additions and {len(pieces)} new effects.")
+    return drafted is not None
 
 
 def check_live(*, multiplayer=False, practice=False, gallery=False):
@@ -199,8 +243,7 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
         require(normalize(body["text"]) == normalize(saved["body"]), f"{title} page changed")
     print("Expansion and Changelog pages match the development save.")
 
-    if gallery:
-        check_gallery(read, expected)
+    drafted = gallery and check_gallery(read, expected)
     # Only the public setup decks are read. Avoid hands, roles, messages and player IDs.
     query = """
     if started or #(players or {}) >= 5 then return 'in_play' end
@@ -220,7 +263,7 @@ def check_live(*, multiplayer=False, practice=False, gallery=False):
     end
     return JSON.encode(summary)
     """
-    value = read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
+    value = "drafting" if drafted else read("call", "lua.run", "--args", json.dumps({"script": query}))["value"]
     if value in ("in_play", "drafting"):
         print("Draft or game in progress. Skipping setup deck comparisons.")
     else:

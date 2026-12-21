@@ -1,5 +1,7 @@
 # Adding an ability to a local build
 
+For a new creator’s album tab, follow [Create your own set](../sets/CREATING.md). The files in this folder also enter the fixed decks.
+
 This is an implementation folder. The host can describe a card in chat without filling out a form.
 
 The current [nine additions](Playing.md) share their actions in [Global](../tts/Global/global.lua). The cards carry no individual Lua. The Global script recognizes State 2 by the ability name and the `Ability` GM note. This also handles physical copies with fresh GUIDs. The Expansion Tool calls the same actions from Page 2. Each reference tile has its own GUID.

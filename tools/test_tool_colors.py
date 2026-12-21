@@ -146,12 +146,12 @@ class ToolColorTests(unittest.TestCase):
 
     def test_page_navigation_keeps_the_grid_and_permission_indicator(self):
         self.vm.execute("""
-            getObjectFromGUID=function() return true end
+            getObjectFromGUID=function(guid) return guid~='a0af10' end
             local original=ordered
             for _,restricted in ipairs({false,true}) do
                 promOnly=restricted
                 click('abilityPage')
-                assert(state==16 and buttons.returnFunc)
+                assert(state==16 and buttons.returnFunc and not buttons.toolDeckCheck)
                 click('returnFunc')
                 assert(state==0 and #ordered==#original)
                 assert(buttons.promStart.label==(restricted and '★' or '☆'))
@@ -161,6 +161,34 @@ class ToolColorTests(unittest.TestCase):
                     assert(b.position[1]==prior.position[1] and b.position[3]==prior.position[3])
                 end
             end
+        """)
+
+    def test_page_two_deck_check_uses_the_album_and_fits_during_setup(self):
+        self.vm.execute("""
+            local status='ON'
+            local album={call=function(fn,color)
+                if fn=='galleryDeckCheck' then return status end
+                assert(fn=='galleryToggleDeckCheck' and color=='White')
+                status='OFF'
+            end}
+            getObjectFromGUID=function(guid)
+                if guid=='a0af10' then return album end
+                return true
+            end
+            click('abilityPage')
+            assert(buttons.toolDeckCheck.label=='Deck check\\nON')
+            checkSpacing(0.02)
+            checkContrast(buttons.toolDeckCheck)
+            click('toolDeckCheck')
+            assert(buttons.toolDeckCheck.label=='Deck check\\nOFF')
+            checkContrast(buttons.toolDeckCheck)
+            click('returnFunc')
+            click('abilityPage')
+            assert(buttons.toolDeckCheck.label=='Deck check\\nOFF')
+            status=nil
+            abilityPage()
+            assert(not buttons.toolDeckCheck and buttons.toolRecycle.width==490)
+            checkSpacing(0.02)
         """)
 
     def test_ability_buttons_and_handoff_colors_are_separate(self):

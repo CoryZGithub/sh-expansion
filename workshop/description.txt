@@ -1,0 +1,29 @@
+Play with the familiar 60 abilities or build your own deck before the first election. This standalone community fork of [url=https://steamcommunity.com/sharedfiles/filedetails/?id=1722851473]Sionar and Piggy’s expansion[/url] includes the full table for 5–10 players.
+
+[h2]How to play[/h2]
+[olist]
+[*]The host subscribes and loads [b]Secret Hitler Expansion - Community Sets Edition[/b] from Games → Workshop. Everyone else joins the lobby.
+[*]Find [b]Community Sets[/b] beside the reference cards and click [b]Open album[/b].
+[*]For the original deck, leave the defaults alone. To add [b]Dekko’s Set[/b], open its tab and click [b]Set OFF[/b] to turn it on.
+[*]Press [b]Start[/b] or [b]Start Draft[/b]. With a normal three-ability deal, keep two and return one before the first vote.
+[/olist]
+
+[h2]What’s included[/h2]
+[list]
+[*][b]Dekko’s Set[/b] adds 10 abilities, 2 artifacts and their effects. Try Oracle to see and swap upcoming policies, or Wager to bet on the government’s next policy.
+[*][b]Deck selection[/b] lets the host and promoted players mix 60 Standard abilities, 45 Players cards and community cards using IN and OUT.
+[*][b]Card Wall and Field Guide[/b] let each player browse privately. Use Show sets to choose which previews appear on the table.
+[*][b]SH Expansion Tool → Page 2[/b] has controls for nine new abilities. Resolve Testament, Last Will and the two new artifacts by hand. For a manually edited deck, turn Deck check OFF before setup.
+[/list]
+
+See [b]Notebook → Community Sets[/b] for setup and timing. For multiplayer stats, Sionar’s SHStats service receives seated Steam names and IDs. Hosts and promoted players can record results. Solo and Hotseat keep playtest data local.
+
+[h2]Create a set[/h2]
+Start with the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/MAKE_A_SET.md]three-step card guide[/url] and send your idea to Dekko. You can also suggest a card in the comments. No coding required.
+
+Want to build your own set? Follow the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/sets/CREATING.md]creator guide[/url] and [url=https://github.com/CoryZGithub/sh-expansion/blob/master/CONTRIBUTING.md#send-changes-back]submit a pull request[/url].
+
+[h2]Credits[/h2]
+Based on Sionar and Piggy’s expansion and Lost Savage’s Consolidator Edition. This branch is maintained separately. The original Workshop item remains available.
+
+[url=https://www.secrethitler.com/]Secret Hitler[/url] was designed by Max Temkin, Mike Boxleiter and Tommy Maranges, with illustrations by Mackenzie Schubert. The game and this adaptation are shared under [url=https://creativecommons.org/licenses/by-nc-sa/4.0/]CC BY-NC-SA 4.0[/url]. Third-party artwork belongs to its respective creators. See Notebook → Credits, [url=https://github.com/CoryZGithub/sh-expansion/blob/master/assets/abilities/art/anime/README.md]ability art credits[/url] and [url=https://github.com/CoryZGithub/sh-expansion/blob/master/sets/legacy/Sources.md]additional card credits[/url].

@@ -135,6 +135,64 @@ class AlbumPools(unittest.TestCase):
         self.lua.execute("extra=nil")
         self.assertIs(self.validate(), True)
 
+    def test_deck_check_permissions_save_and_manual_cards(self):
+        g = self.g
+        self.assertEqual(g.galleryDeckCheck(), "ON")
+        g.galleryToggleDeckCheck("Red")
+        self.assertIn("Only the host", g.notice)
+        self.assertEqual(g.galleryDeckCheck(), "ON")
+        self.click("setSwitch")
+        cards = json.loads(g.deck(ABILITIES))["ContainedObjects"]
+        self.install_cards([c for c in cards if plain(c["Nickname"]) != "Scavenger"])
+        g.alter(EFFECTS)
+        stacks = {k: g.deck(k) for k in (ABILITIES, EFFECTS)}
+        self.assertIn("Scavenger", self.validate())
+        g.galleryToggleDeckCheck("Blue")
+        self.assertEqual(g.galleryDeckCheck(), "OFF")
+        self.assertIs(self.validate(), True)
+        self.click("library", "mark1")
+        self.assertIn("Scavenger", g.notice)
+        self.assertEqual(stacks, {k: g.deck(k) for k in stacks})
+        self.boot(g.onSave(), stacks)
+        g = self.g
+        self.assertEqual(g.galleryDeckCheck(), "OFF")
+        self.assertIs(self.validate(), True)
+        g.galleryToggleDeckCheck("White")
+        self.assertEqual(g.galleryDeckCheck(), "ON")
+        self.assertNotIn("skipDeckCheck", json.loads(g.onSave()))
+        self.assertIn("Scavenger", self.validate())
+        g.started = True
+        g.galleryToggleDeckCheck("White")
+        self.assertIsNone(g.galleryDeckCheck())
+        self.assertIn("locked", g.notice)
+        self.assertIn("Scavenger", self.validate())
+
+    def test_manual_draft_needs_a_dealable_stack_and_locks_through_reload(self):
+        g = self.g
+        g.galleryToggleDeckCheck("White")
+        cards = self.state_two()
+        self.install_cards(cards[:41])
+        self.assertIn("Need 42", self.validate(40, True))
+        self.install_cards(cards[:42])
+        self.assertIs(self.validate(40, True), True)
+        g.drafters = self.lua.table_from(list(range(10)))
+        g.galleryDrafted(self.lua.table_from([c["GUID"] for c in cards[:40]]))
+        self.install_cards(cards[40:42])
+        self.boot(g.onSave(), {k: g.deck(k) for k in (ABILITIES, EFFECTS)})
+        self.assertIsNone(self.g.galleryDeckCheck())
+        self.g.galleryToggleDeckCheck("Blue")
+        self.assertIn("locked", self.g.notice)
+        self.assertIn("already started", self.validate(40, True))
+        self.assertIs(self.validate(0), True)
+
+    def test_manual_setup_only_needs_a_stack_when_drawing(self):
+        self.g.galleryToggleDeckCheck("White")
+        self.lua.execute("getObjectFromGUID('c66a7a').destruct()")
+        self.assertIs(self.validate(), True)
+        self.lua.execute("getObjectFromGUID('a0f25c').destruct()")
+        self.assertIn("Return the Abilities deck", self.validate())
+        self.assertIs(self.validate(0), True)
+
     def test_start_and_draft_check_first_and_warn_only_the_caller(self):
         script = self.game["LuaScript"]
         self.lua.execute(script[script.index("function shxReadyForDeal"):script.index("function setupCoroutine()")])
@@ -174,6 +232,11 @@ class AlbumPools(unittest.TestCase):
         self.assertIn("Player Effects", g.warning)
         self.assertEqual(g.recipient, "Blue")
         self.assertIsNone(g.coroutineName)
+        g.galleryToggleDeckCheck("White")
+        g.setupStart(None, "Blue")
+        self.assertEqual(g.coroutineName, "setupCoroutine")
+        g.coroutineName = None
+        g.galleryToggleDeckCheck("White")
         draft = top(self.game, "f6877f")["LuaScript"]
         self.lua.execute(draft[draft.index("function setupStart("):draft.index("function shufflePlayersCoroutine")])
         g.setupStart(None, "White")
@@ -182,6 +245,24 @@ class AlbumPools(unittest.TestCase):
         self.assertEqual(g.recipient, "White")
         self.assertIsNone(g.coroutineName)
         self.assertEqual(g.options.expansionAmount, 3)
+        self.lua.execute("""
+            SETUP_BOARD_GUID='board'
+            local lookup=getObjectFromGUID
+            function getObjectFromGUID(guid)
+                if guid=='board' then return {scale=function() end} end
+                return lookup(guid)
+            end
+            function deleteCustomBoardCards() end
+            function settingsPannelMakeButtons() end
+            function dealAbilityDecks() dealing=true end
+            local get=Global.getTable
+            Global.getTable=function(k) return k=='options' and options or get(k) end
+            Global.setTable=function(k,v) options=v end
+        """)
+        g.galleryToggleDeckCheck("Blue")
+        g.setupStart(None, "White")
+        self.assertTrue(g.dealing)
+        self.assertEqual(g.options.expansionAmount, 0)
 
     def test_ten_seat_draft_exempts_only_dealt_cards_even_after_reload(self):
         cards = self.state_two()

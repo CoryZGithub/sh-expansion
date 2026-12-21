@@ -1,6 +1,6 @@
 # Make your own card set
 
-You only need a chat app with AI and a card idea. You can start with one card. The host will put the finished set on the table.
+You can start with one card. To see examples, open [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) in Tabletop Simulator and click **Open album**. You can also start directly in any AI chat.
 
 ## 1. Paste this into your AI chat
 
@@ -39,6 +39,8 @@ You can say “make it shorter”, “explain how that works” or “let’s ad
 
 Copy **My set for the host** and send it to the person running the game. If you have artwork you can share, attach it with the artist’s name and source. An art idea is enough.
 
-The chat designs the cards. The host adds them to a separate set and loads the updated table. Once it’s ready, look for your name under **Open album**. You don’t need to send a game save, install developer tools or make a GitHub account.
+To propose a set for everyone, send the message to Dekko. You can also leave a short public idea in the [Workshop comments](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061#comments) with the card name, when it triggers and what it does. Keep private details out of comments.
+
+If Dekko approves and publishes your set, open **Games → Workshop → Secret Hitler Expansion - Community Sets Edition**. Look for your tab under **Open album**. New sets start off so the host can choose which ones to play. You don’t need to send a game save, install developer tools or make a GitHub account.
 
 [Hosting the game? Here’s how to add the set.](sets/CREATING.md#when-a-friend-sends-you-a-set)

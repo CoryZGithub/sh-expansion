@@ -1,0 +1,38 @@
+<Defaults>
+   <Button class="soloCard" width="202" height="38" fontSize="19" colors="#245148|#356D60|#163831|#1D3934" textColor="#FFF2DB" />
+</Defaults>
+
+<Panel id="soloHome" visibility="Host" rectAlignment="MiddleCenter" width="502" height="278"
+       color="#10372F" outline="#D4AE78" outlineSize="2 -2">
+   <Text offsetXY="0 99" height="32" fontSize="17" fontStyle="Bold" color="#F5CE90">DEKKO   /   PRACTICE</Text>
+   <Text offsetXY="0 56" height="52" fontSize="35" fontStyle="Bold" color="#FFF1D8">Try the nine cards</Text>
+   <Text id="soloWelcome" offsetXY="0 -5" width="446" height="64" fontSize="19" color="#E2EBDD">Start with Oracle or pick another card.&#10;You control both sides of each play.</Text>
+   <Button id="soloStart" width="316" height="62" offsetXY="0 -82" fontSize="24" fontStyle="Bold" colors="#E8C28B|#FFDBA7|#CEA471|#9B896F" textColor="#201B15" onClick="startSolo">Solo Sandbox</Button>
+</Panel>
+
+<Panel id="shxSandbox" active="false" visibility=" " rectAlignment="MiddleLeft"
+       offsetXY="22 0" width="230" height="604" color="#10372F" outline="#D4AE78" outlineSize="2 -2">
+   <Text offsetXY="0 270" height="39" fontSize="25" fontStyle="Bold" color="#FFDEA2">Solo Sandbox</Text>
+   <Panel offsetXY="0 245" width="200" height="1" color="#997C51" />
+   <Button class="soloCard" id="soloOracle" onClick="shxSandboxAction" offsetXY="0 211">Oracle</Button>
+   <Button class="soloCard" id="soloPactmaker" onClick="shxSandboxAction" offsetXY="0 168">Pactmaker</Button>
+   <Button class="soloCard" id="soloRunoff" onClick="shxSandboxAction" offsetXY="0 125">Runoff</Button>
+   <Button class="soloCard" id="soloBlackmailer" onClick="shxSandboxAction" offsetXY="0 82">Blackmailer</Button>
+   <Button class="soloCard" id="soloConspirator" onClick="shxSandboxAction" offsetXY="0 39">Conspirator</Button>
+   <Button class="soloCard" id="soloSmuggler" onClick="shxSandboxAction" offsetXY="0 -4">Smuggler</Button>
+   <Button class="soloCard" id="soloWager" onClick="shxSandboxAction" offsetXY="0 -47">Wager</Button>
+   <Button class="soloCard" id="soloScavenger" onClick="shxSandboxAction" offsetXY="0 -90">Scavenger</Button>
+   <Button class="soloCard" id="soloBenefactor" onClick="shxSandboxAction" offsetXY="0 -133">Benefactor</Button>
+   <Text id="soloHint" offsetXY="0 -191" width="200" height="74" fontSize="16" color="#F8EAD4" raycastTarget="false"></Text>
+   <Button id="soloReset" onClick="shxSandboxAction" offsetXY="-53 -258" width="96" height="46" fontSize="19" colors="#316D5D|#448974|#215447|#1D3934" textColor="#FFFFFF">Reset</Button>
+   <Button id="soloExit" onClick="shxSandboxAction" offsetXY="53 -258" width="96" height="46" fontSize="19" colors="#E8C28B|#FFDBA7|#CEA471|#9B896F" textColor="#201B15" fontStyle="Bold">Exit</Button>
+</Panel>
+
+<Panel id="shxSoloChoices" active="false" visibility=" " rectAlignment="MiddleRight" offsetXY="-22 0"
+       width="294" height="278" color="#17191F" outline="#D4AE78" outlineSize="2 -2">
+   <Text id="soloWho" fontSize="17" fontStyle="Bold" color="#F1D099" offsetXY="0 113" height="30"></Text>
+   <Text id="soloPrompt" fontSize="18" color="#FFF2DB" width="264" offsetXY="0 65" height="72"></Text>
+   <Button id="soloPick1" class="soloCard" width="262" height="44" fontSize="17" onClick="shxSandboxAction" offsetXY="0 1"></Button>
+   <Button id="soloPick2" class="soloCard" width="262" height="44" fontSize="17" onClick="shxSandboxAction" offsetXY="0 -50"></Button>
+   <Button id="soloPick3" class="soloCard" width="262" height="44" fontSize="17" onClick="shxSandboxAction" offsetXY="0 -101"></Button>
+</Panel>

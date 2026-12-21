@@ -1,52 +1,59 @@
 # Community sets
 
-Open **Games → Saved Games → Secret Hitler Expansion v5.2.4**. Find the green panel beside the player tribute, directly above Yellow’s note board. The tribute, all 60 standard abilities and all three original effect rows stay on display.
+Load **Games → Saved Games → Secret Hitler Expansion v5.3.0**. Find the green strip below the ten reference cards beside the player tribute. The table starts undealt with **Set OFF**. Choose Grey to leave all seats open. Hotseat assigns its own local players.
 
-The save starts undealt with **Set OFF** and no assigned players. To start with every seat free, open a normal session and choose Grey (spectator). Hotseat creates its own local players independently of the save.
+## Choose the table previews
 
-![The nine Dekko prints in v5.2.4](../assets/abilities/community-gallery-v5-2-4.png)
+Click **Show sets**. Check the creators you want everyone to see, then click **Apply**. **Only** selects one creator when there are several. **Show all** and **Hide all** change all the checkboxes. **Cancel** keeps the current display.
 
-The album controls below are shown with the earlier v5.2 artwork.
+- **All cards** shows every ability from the selected sets.
+- **Active cards** shows only abilities included in the deal. If a set is off, none of its cards appear in this view.
+- **Inactive cards** shows excluded abilities and abilities from disabled sets.
 
-## Read an album
+Under **Cards per page**, choose **5**, **10** (default), **15**, **20**, **30**, **40** or **All**. **All** fits every matching ability on one page. For example, 30 cards fill three rows of ten. Above 40, the cards shrink to fit. The top row lines up with the player cards. The green strip stays below the grid and shows arrows only when there are multiple pages.
 
-Click **Open album** or right-click empty table space and choose **Community set albums**. Right-clicking a reference tile and choosing **Read in album** goes directly to that card. Select a portrait for the rules, then click the larger face to inspect its artwork. Click the enlarged face again to go back.
+Only the host or a promoted player can change the shared display. These controls work during play and never edit the deck. Saving the table keeps the selected sets, filter, page size and current page.
 
-Benefactor links to the five enchantments. Use the arrows to read each one. Wager links to Unpopular. Pactmaker shows its own rules, and the ten artifacts remain on the table for play. Changes to the deck always apply to the named ability.
+The album always includes every installed set. When the strip shows several sets or page arrows, use **Open album** and choose the creator’s tab to switch that set on or off.
 
-Each seated player browses independently. Passing the turn in Hotseat closes the outgoing player’s view. Spectators share Grey in TTS, so **Open album** offers the requesting spectator a private text menu.
+## Read the album
 
-![Blackmailer v2 selected with its link to the Blackmailed effect](../assets/abilities/community-album-v5-2.png)
+Click **Open album** or right-click the table and choose **Community set albums**. **Dekko’s Set** opens on **Abilities** every time. Right-click a reference tile and choose **Read in album** to open that face directly.
 
-## Choose a version
+- **Card wall** scrolls vertically when the cards take up more than two rows. Hover over the cards and use the mouse wheel or drag the scrollbar. Click a face to enlarge it. Click again or choose **Back to album** to return to your spot.
+- **Field guide** lets you scroll the thumbnails on the left while the selected print stays on the right. Click a thumbnail to select it or the larger print to enlarge it.
 
-1. Select **Blackmailer**. The number underneath the small portrait shows which version the table selected. The top-right button on the reading page shows the version you’re looking at.
-2. Click **v2 · Three rounds** to preview **v1 · One vote** privately. Click again to cycle back. You can read both versions even during a game. On v2, click **Blackmailed** to read the effect.
-3. Before the game or draft starts, the host or a promoted player can click **Use v1 · One vote** to change the table’s choice. To switch back, preview v2 and click **Use v2 · Three rounds**. This keeps the set’s current on/off setting and any individual exclusions.
+The arrows on an enlarged card step through the filtered list. Switching layouts keeps the selected card in view. Changing the set or filter starts at the top.
 
-![Previewing v1 while v2 remains selected](../assets/abilities/blackmailer-versions-v5-2.png)
+**All** shows Dekko’s 14 designs. **Non-abilities** shows the two artifacts and two effects. Last Will has two copies for Mimic. Open Benefactor, Pactmaker or Wager to follow links to enchantments, artifacts or Unpopular. **Core library** lets you browse the 60 standard abilities and 29 supporting designs. Browsing never edits the deck.
 
-Blackmailer currently has two versions. The other eight abilities show **Version 1**. The selected print updates the reference tile, the card in both states and its scripted action. The deck contains at most one Blackmailer. With all nine abilities enabled, v2 has 69 abilities and 68 cards in Player Effects. V1 has 69 and 67. The [play guide](../additions/Playing.md#blackmailer) compares how demands and payment work.
+Each seated player has a private view. Hotseat closes the outgoing player’s album on a handoff. Spectators share Grey, so **Open album** gives a spectator a private text menu.
 
 ## Choose the deck
 
-Only the host and promoted players can change the deck. Edits take effect immediately for everyone. The v5.2.4 save opens with **Set OFF** and 60 core abilities. Click **Set OFF** to include all nine Dekko cards. The earlier preview still starts with them enabled.
+The host or a promoted player can change the selection before **Start** or **Start Draft**. After that, the album stays open for reading. Return any moved cards to their decks before editing.
 
 | Action | Result |
 | --- | --- |
-| Click **Set ON** or **Disable set** | Remove this set from the deal. Dekko alone takes the total from 69 to 60. |
-| Click **Set OFF** or **Enable set** | Restore the last selection. If no cards were selected, restore the whole set. |
-| Click **IN** or **OUT** on a tile or portrait | Toggle that card. Adding a single card from an inactive set enables just that card. |
-| Click the named **Add** or **Remove** button | Change the selected ability while reading it. |
-| Click **Include all** | Restore every card in the open set. |
+| **Set OFF** | Enable the set, restoring its last selection. The first click includes all ten abilities and both artifacts. |
+| **Set ON** | Remove the set and return to the standard decks. |
+| **IN** or **OUT** in Card Wall | Toggle one ability or artifact in an enabled set. |
+| **Add to deck** or **Remove from deck** | Change the card you’re viewing. Adding one card while its set is off enables only that card. Linked effects follow their source ability. |
+| **Include all** | Restore every excluded card in the set. |
 
-**Start** and **Start Draft** both lock the deck. The books stay available, including cards that were left out. A saved setup remembers the selected versions and exclusions. Reload the original v5.2.4 save to return to the 60-card default. If someone has already moved or dealt from a deck, return it intact before editing the selection.
+Select **Blackmailer → Other print** to preview the alternative privately. **Use v1** or **Use v2** applies the choice to the whole table, keeping exclusions intact. Only v2 adds the Blackmailed effect. Both versions use one ability slot. See [Blackmailer](../additions/Playing.md#blackmailer) for payment and timing.
 
-The official deal, State 2 Play buttons, and Page 2 helper remain available. Exclusions control the cards dealt. An experienced player can still use a manual helper for a copy or a table ruling.
+| Selection | Abilities | Player Effects |
+| --- | ---: | ---: |
+| Off | 60 | 67 |
+| Full set with v2 · Three rounds | 70 | 72 |
+| Full set with v1 · One vote | 70 | 71 |
+
+A saved setup remembers versions and exclusions. The [nine scripted abilities](../additions/Playing.md) retain their Play buttons and Page 2 controls. Resolve [Testament, Last Will and both new artifacts](legacy/README.md) by hand.
 
 ## How another set fits
 
-The [catalog](catalog.json) controls the [gallery build](../tools/gallery.py). It contains only Dekko today. Adding a second approved set makes album tabs appear. The gold edge follows the open album, green tabs indicate enabled sets, and each page holds up to nine cards. Switching tabs leaves the shared deck and the permanent nine reference tiles alone.
+The [catalog](catalog.json) controls the [gallery build](../tools/gallery.py). Each creator has one tab. Switching tabs leaves the shared table previews alone. Only the first creator is shown on a fresh table. Other sets share the same display when selected. The two new artifacts have their own entries under `artifacts`. Testament includes both physical Last Will IDs under `uses`.
 
 - The existing nine IDs refer to [the original addition files](../additions/). For a future album, put each hosted card definition in `sets/abilities/<id>.json` and list its ID under one set. The builder uses the same name, description, sheet, GUID and face URL fields as an existing addition. Omit the physical reference slot. Only catalog entries are included in the gallery.
 - Use `enabled` on each set for the default selection. A card can list supporting piece IDs under `uses`. A core link reads the printed text in [the core catalog](../core/cards.json) and leaves existing pieces in place.
@@ -55,4 +62,4 @@ The [catalog](catalog.json) controls the [gallery build](../tools/gallery.py). I
 - A new physical piece has a name, description, kind, unique GUID, unique sheet number and hosted `face_url` under `pieces`. The supported families are Artifact, Enchantment, Drink and Effect. The first active ability that needs it adds one copy to Player Effects. The last removal takes it out. Existing artifacts and enchantments stay available. Wager creates a separate Unpopular marker at the start of the next round after a loss.
 - The catalog handles selection and display. New scripted interactions and State 2 behavior need their own implementation and tests. No publishing step or automatic contribution import is part of this build.
 
-Run `python tools/expansion.py build` to rebuild v5.2.4. Run `python tools/live_check.py` to verify the linked table. Both commands default to the album and still accept `--latest` and `--gallery`. The live check respects saved exclusions and skips physical deck comparisons once dealing begins.
+Run `python tools/expansion.py build` to rebuild v5.3.0. Run `python tools/live_check.py` to verify the linked table. Both commands default to the album and still accept `--latest` and `--gallery`. The live check respects saved exclusions and skips physical deck comparisons once dealing begins.

@@ -1,0 +1,9 @@
+{
+  "name": "Chalice of Accord",
+  "kind": "Artifact",
+  "description": "[A591E8][Reveal right after the player is elected chancellor. Cannot be revealed if it is on yourself.] [FFFFFF]You and the owner of the artifact each draw a random ability and keep it as a [3BC05E]free ability.[-]",
+  "sheet": 1384,
+  "guid": "a0af74",
+  "face_file": "chalice-of-accord.png",
+  "print_sha256": "ad3fcbbb547462f03196b5e9182d1dae6e1d54ed21fb772dcc22866139f1097d"
+}

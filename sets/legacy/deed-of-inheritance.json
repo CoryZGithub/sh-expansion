@@ -1,0 +1,9 @@
+{
+  "name": "Deed of Inheritance",
+  "kind": "Artifact",
+  "description": "[A591E8][Reveal right before the player dies.] [FFFFFF]The owner of the artifact takes all of your unused abilities as [3BC05E]free abilities.[-]",
+  "sheet": 1383,
+  "guid": "a0af73",
+  "face_file": "deed-of-inheritance.png",
+  "print_sha256": "9a0a823a2b4b013f1cf39fff6ce03354c6695c322ad1604328e959c41bb54a94"
+}

@@ -2,19 +2,19 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
+import struct
 from pathlib import Path
 from urllib.parse import urlsplit
 
 from expansion import (ABILITIES, CORE, EFFECTS, FACES, GALLERY_GUID, ROOT, VERSION,
-                       add_ability, hosted_card, local_face, plain, require, top, walk)
+                       add_ability, add_reference, hosted_card, local_face, plain, require, top, walk)
 
 SETS = ROOT / "sets"
 TITLE = f"Secret Hitler Expansion {VERSION}"
-# The left-hand note takers occupy the former v4 tile positions after Start.
-# Center the nine originals on the player tribute, above both note boards.
-GALLERY_Z = 52.5
+PREVIEW_GRID = dict(x=-83.15, y=1.1, dx=5.84, dz=8.2, scale=3.9)
 PIECE_TYPES = {"Artifact": 122400, "Enchantment": 133519, "Effect": 133506, "Drink": 132200}
 
 
@@ -42,7 +42,39 @@ def print_spec(folder, key, hosted=True):
     return local_face(spec)
 
 
-def supporting_card(table, spec, *, hosted=True):
+def manual_print(key):
+    """Check the selected print and require its verified Steam Cloud face."""
+    folder = SETS / "legacy"
+    data = json.loads((folder / (ident(key) + ".json")).read_bytes())
+    filename = data["face_file"]
+    require(filename == key + ".png", f"Unexpected print for {key}")
+    raw = (folder / "prints" / filename).read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    require(digest == data.pop("print_sha256") and raw.startswith(b"\x89PNG\r\n\x1a\n")
+            and struct.unpack(">II", raw[16:24]) == (750, 1050), f"Check the selected print for {key}")
+    manifest = json.loads((folder / "steam.json").read_bytes())
+    return hosted_card(data, manifest, faces=folder / "prints")
+
+
+def printed_library(table):
+    """Address individual faces on the four existing sheets, preserving their order."""
+    sheets = {**top(table, ABILITIES)["CustomDeck"], **top(table, EFFECTS)["CustomDeck"]}
+    rows = []
+    for card in json.loads((CORE / "cards.json").read_bytes()):
+        if card["kind"] == "Joke marker":
+            continue
+        card_id = card["card_ids"][0]
+        sheet, cell = divmod(card_id, 100)
+        deck = sheets[str(sheet)]
+        cols, height = deck["NumWidth"], deck["NumHeight"]
+        require(cell < cols * height, f"Invalid reference for {card['name']}")
+        rows.append(dict(id=f"core-{card_id}", name=card["name"], kind=card["kind"],
+                         text=card["text"], core=True, copies=len(card["card_ids"]),
+                         art=deck["FaceURL"], crop=dict(cols=cols, rows=height, cell=cell)))
+    return rows
+
+
+def supporting_card(table, spec, *, hosted=True, extra_copy=False):
     """Create one optional piece on a new sheet with the corresponding family back."""
     if set(spec) == {"effect"}:
         spec = print_spec("effects", spec["effect"], hosted)
@@ -71,8 +103,9 @@ def supporting_card(table, spec, *, hosted=True):
     layout.update(FaceURL=spec["face_url"], NumWidth=1, NumHeight=1, BackIsHidden=True,
                   UniqueBack=False)
     prefix = family + ": " if family in ("Artifact", "Enchantment") else ""
-    require(all(plain(c["Nickname"]).casefold() != (prefix + name).casefold()
-                for c in deck["ContainedObjects"]), f"Duplicate effect {name}")
+    copies = sum(plain(c["Nickname"]).casefold() == (prefix + name).casefold()
+                 for c in deck["ContainedObjects"])
+    require(copies == int(extra_copy), f"Unexpected number of copies for {name}")
     card.update(GUID=guid, CardID=sheet * 100, Nickname=prefix + name,
                 Description=spec["description"], CustomDeck={str(sheet): layout},
                 LuaScript="", LuaScriptState="", XmlUI="")
@@ -131,13 +164,18 @@ def compile_catalog(table, config, specs, folder=SETS):
     """
     require(set(config) == {"sets", "pieces"} and config["sets"], "Missing set catalog")
     source = {path.stem: spec for path, spec in specs}
-    core = json.loads((CORE / "cards.json").read_bytes())[60:]
+    library = printed_library(table)
+    core = [r for r in library if r["kind"] != "Ability"]
     base = {}
     for guid, count in ((ABILITIES, 60), (EFFECTS, 67)):
         cards = top(table, guid)["ContainedObjects"][:count]
         base[guid] = [{"guid": c["GUID"], "name": c["Nickname"]} for c in cards]
-    data = dict(version=1, base=base, sets=[], pieces={})
+    # On these custom tiles scaleZ is the distance from center to top edge.
+    players = top(table, "03b376")["Transform"]
+    grid = dict(PREVIEW_GRID, z=players["posZ"] + players["scaleZ"] - PREVIEW_GRID["scale"])
+    data = dict(version=1, base=base, sets=[], pieces={}, library=library, grid=grid)
     used = set()
+    duplicates = {}
     for key, spec in config["pieces"].items():
         ident(key)
         if "core" in spec:
@@ -146,13 +184,26 @@ def compile_catalog(table, config, specs, folder=SETS):
                      and c["kind"] != "Joke marker"]
             require(links, f"Unknown printed effect {spec['core']}")
             data["pieces"][key] = dict(name=title(spec["name"]), core=True,
-                                       entries=[dict(name=c["name"], text=c["text"]) for c in links])
+                                       entries=[dict(id=c["id"], name=c["name"], text=c["text"]) for c in links])
         else:
-            card = supporting_card(table, spec)
+            copy_of = spec.get("copy")
+            if set(spec) == {"manual"}:
+                spec = manual_print(spec["manual"])
+                extra = spec.pop("extra", None)
+                if extra:
+                    duplicates[key] = spec | extra
+            elif set(spec) == {"copy"}:
+                require(copy_of in duplicates, f"Missing approved duplicate for {key}")
+                spec = duplicates.pop(copy_of)
+            card = supporting_card(table, spec, extra_copy=bool(copy_of))
             name = plain(card["Nickname"]).removeprefix("Artifact: ").removeprefix("Enchantment: ")
             art = card["CustomDeck"][str(card["CardID"] // 100)]["FaceURL"]
-            data["pieces"][key] = dict(name=name, guid=card["GUID"], raw=packed(card),
-                                       entries=[dict(name=name, text=plain(card["Description"]), art=art)])
+            entry = dict(name=name, text=plain(card["Description"]), art=art)
+            piece = dict(name=name, guid=card["GUID"], raw=packed(card), entries=[entry],
+                         kind=spec.get("kind", "Effect"))
+            if copy_of:
+                piece.update(copyOf=copy_of, entries=[])
+            data["pieces"][key] = piece
     ids, names, registered, needed, omit = set(), set(), set(), set(), set()
     sheets = {key for node in walk(table) for key in node.get("CustomDeck", {})}
     def link_pieces(info, row):
@@ -164,7 +215,8 @@ def compile_catalog(table, config, specs, folder=SETS):
             used.update(links)
 
     for entry in config["sets"]:
-        require(set(entry) == {"id", "name", "enabled", "cards"} and type(entry["enabled"]) is bool
+        require({"id", "name", "enabled", "cards"} <= set(entry) <= {"id", "name", "enabled", "cards", "artifacts"}
+                and type(entry["enabled"]) is bool
                 and isinstance(entry["cards"], list) and entry["cards"], "Invalid or empty set")
         key, name = ident(entry["id"]), title(entry["name"])
         require(key not in ids and name.casefold() not in names, f"Duplicate set {key}")
@@ -172,6 +224,7 @@ def compile_catalog(table, config, specs, folder=SETS):
         names.add(name.casefold())
         album = dict(id=key, name=name, enabled=entry["enabled"], cards=[])
         data["sets"].append(album)
+        linked_core, markers = set(), {}
         for row in entry["cards"]:
             require(set(row) <= {"id", "uses", "label", "versions"} and "id" in row, "Invalid album entry")
             card_key = ident(row["id"])
@@ -181,6 +234,13 @@ def compile_catalog(table, config, specs, folder=SETS):
                 spec = source[card_key]
                 card, = (c for c in top(table, ABILITIES)["ContainedObjects"]
                          if c["GUID"] == spec["guid"])
+            elif card_key == "testament":
+                spec = manual_print(card_key)
+                spec["reference"] = {"guid": "a0ae70", "slot": 9}
+                require(str(spec["sheet"]) not in sheets, "Duplicate sheet")
+                sheets.add(str(spec["sheet"]))
+                card = add_ability(table, spec)
+                add_reference(table, spec, card)
             else:
                 # Community-only additions never leak into the earlier v4 variants.
                 path = folder / "abilities" / (card_key + ".json")
@@ -192,7 +252,7 @@ def compile_catalog(table, config, specs, folder=SETS):
                 require(str(spec["sheet"]) not in sheets, "Duplicate sheet")
                 sheets.add(str(spec["sheet"]))
                 card = add_ability(table, spec, lua.read_text(encoding="utf-8") if lua.exists() else "")
-            info = dict(id=card_key, guid=card["GUID"], name=title(spec["name"]),
+            info = dict(id=card_key, guid=card["GUID"], name=title(spec["name"]), kind="Ability",
                         text=plain(card["Description"]), raw=packed(card),
                         art=card["CustomDeck"][str(spec["sheet"])]["FaceURL"])
             if "reference" in spec:
@@ -209,10 +269,36 @@ def compile_catalog(table, config, specs, folder=SETS):
                     link_pieces(variant, other)
                     info["versions"].append(variant)
             album["cards"].append(info)
+            for version in [info, *info.get("versions", [])]:
+                for piece_id in version.get("uses", []):
+                    piece = data["pieces"][piece_id]
+                    if piece.get("core"):
+                        linked_core.update(link["id"] for link in piece["entries"])
+                    elif piece.get("copyOf"):
+                        base_key = piece["copyOf"]
+                        require(base_key in version["uses"] and base_key in markers, "Missing primary marker")
+                        markers[base_key]["copies"] = 2
+                    elif piece["kind"] == "Effect":
+                        markers.setdefault(piece_id, dict(id=piece_id, owner=card_key, kind="Effect",
+                                                          copies=1, **piece["entries"][0]))
             if entry["enabled"]:
                 needed.update(info.get("uses", []))
             else:
                 omit.add(card["GUID"])
+        if markers:
+            album["markers"] = list(markers.values())
+        if linked_core:
+            album["links"] = [r["id"] for r in library if r["id"] in linked_core]
+        for artifact_id in entry.get("artifacts", []):
+            piece = data["pieces"].get(ident(artifact_id))
+            require(piece and piece.get("kind") == "Artifact" and artifact_id not in registered,
+                    f"Invalid artifact {artifact_id}")
+            registered.add(artifact_id)
+            used.add(artifact_id)
+            album.setdefault("artifacts", []).append(dict(id=artifact_id, kind="Artifact",
+                                                          uses=[artifact_id], **piece["entries"][0]))
+            if entry["enabled"]:
+                needed.add(artifact_id)
     require(source.keys() <= {c["id"] for s in data["sets"] for c in s["cards"]},
             "Each installed ability needs an album")
     require(used == data["pieces"].keys(), "Unreferenced piece in catalog")
@@ -220,15 +306,29 @@ def compile_catalog(table, config, specs, folder=SETS):
     trim_deck(table, ABILITIES, omit)
     trim_deck(table, EFFECTS, {v["guid"] for k, v in data["pieces"].items()
                                if not v.get("core") and k not in needed})
+    # Only the first creator is on display on a new table. Additional previews
+    # are built on demand without adding permanent objects to the save.
+    data["previews"] = dict(shown={s["id"]: i == 0 for i, s in enumerate(data["sets"])},
+                            mode="all", page=1, perPage=10)
+    if any("ref" not in card for s in data["sets"] for card in s["cards"]):
+        tile = copy.deepcopy(top(table, "a0ae61"))
+        for key in ("GUID", "Nickname", "Description"):
+            tile.pop(key)
+        tile["GMNotes"] = "Community preview"
+        tile["Transform"].update(scaleX=PREVIEW_GRID["scale"], scaleZ=PREVIEW_GRID["scale"])
+        data["previewTile"] = packed(tile)
     return data
 
 
 def install_gallery(table, path: Path, specs):
     data = compile_catalog(table, json.loads((SETS / "catalog.json").read_bytes()), specs)
-    for _, spec in specs:
-        if "reference" in spec:
-            ref = spec["reference"]
-            top(table, ref["guid"])["Transform"]["posZ"] = GALLERY_Z + (1 - ref["slot"] // 3) * 8.35
+    refs = [row["ref"] for group in data["sets"] for row in group["cards"] if row.get("ref")]
+    require(len(refs) == 10, "Check the ten permanent ability references")
+    grid = data["grid"]
+    for slot, guid in enumerate(refs):
+        top(table, guid)["Transform"].update(posX=grid["x"]+grid["dx"]*(slot % 5),
+                                             posZ=grid["z"]-grid["dz"]*(slot // 5),
+                                             scaleX=grid["scale"], scaleZ=grid["scale"])
     # On resuming a dealt game the old reference script may run before this
     # controller and remove itself. The backup is an inert copy of the same image.
     tribute = copy.deepcopy(top(table, "03b376"))
@@ -236,8 +336,8 @@ def install_gallery(table, path: Path, specs):
     data["tribute"] = packed(tribute)
     node = dict(GUID=GALLERY_GUID, Name="BlockSquare", Nickname="Community Sets",
                 Description="", GMNotes="Community gallery v1",
-                Transform=dict(posX=-62.45, posY=1.13, posZ=GALLERY_Z, rotX=0.0, rotY=180.0,
-                               rotZ=0.0, scaleX=10.9, scaleY=0.18, scaleZ=24.7),
+                Transform=dict(posX=-71.47, posY=1.13, posZ=grid["z"]-2*grid["dz"], rotX=0.0, rotY=180.0,
+                               rotZ=0.0, scaleX=28.8, scaleY=0.18, scaleZ=5.7),
                 ColorDiffuse=dict(r=0.05, g=0.13, b=0.12), Locked=True, Grid=False, Snap=False,
                 DragSelectable=False, Tooltip=False, Hands=False, Sticky=False,
                 LuaScript=path.read_text(encoding="utf-8"), LuaScriptState=packed(data), XmlUI="")

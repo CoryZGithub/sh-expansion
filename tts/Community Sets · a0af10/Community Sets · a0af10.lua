@@ -148,7 +148,7 @@ local function plain(name)
     return ((name or ''):gsub('%[%x%x%x%x%x%x%]',''):gsub('%[%-%]',''))
 end
 
-local function checkDeck(id,selected,drafted)
+local function setupStack(id)
     local label=deckNames[id]
     local zone=getObjectFromGUID(zoneFor[id])
     local deck,loose
@@ -167,6 +167,13 @@ local function checkDeck(id,selected,drafted)
     end
     if not deck or deck.held_by_color then return nil,'Return the '..label..' deck to its setup spot.' end
     if deck.getName()=='Players' then return nil,'Move the blue Players deck off the '..label..' spot.' end
+    return deck
+end
+
+local function checkDeck(id,selected,drafted)
+    local deck,reason=setupStack(id)
+    if not deck then return nil,reason end
+    local label=deckNames[id]
     local original=deck.getData()
     local expected,seen,order={},{},{}
     for _,row in ipairs(selected) do
@@ -214,20 +221,47 @@ local function checkDeck(id,selected,drafted)
     return {deck=deck,restore=original,seen=seen,order=order,ordered=ordered}
 end
 
+-- Page 2 uses the same setup window and permissions as the album. Only a
+-- deliberate opt-out is saved, so older tables still check both stacks.
+function galleryDeckCheck()
+    if config and not setupEnded() then return config.skipDeckCheck and 'OFF' or 'ON' end
+end
+
+function galleryToggleDeckCheck(color)
+    local player=Player[color]
+    if not editor(player) then
+        hint(player,setupEnded() and 'The deck is locked for this game.' or 'Only the host or a promoted player can change deck checks.')
+        return
+    end
+    if not config or busy then return hint(player,'Wait for the decks to settle and try again.') end
+    config.skipDeckCheck=not config.skipDeckCheck or nil
+    hint(player,config.skipDeckCheck and 'Deck check OFF. Start and Start Draft will use the cards in the stack, even if they differ from the album.'
+        or 'Deck check ON. Start and Start Draft will check both decks against the album.')
+end
+
 -- Start and Start Draft call this before changing seats, settings or zones.
 -- Only the caller gets the result. Nothing is taken from a hand or auto-filled.
 local draftKeys={}
 function galleryValidate(args)
     if not config or busy then return 'Wait for the decks to settle and try again.' end
     if args.draft and setupEnded() then return 'The draft or game has already started.' end
+    -- TTS turns the last remaining card into a loose object. Even a manual
+    -- deal needs one usable ability stack that will survive all the draws.
+    local required=args.draws+2
+    if config.skipDeckCheck then
+        if args.draws>0 then
+            local deck,reason=setupStack(ABILITIES)
+            if not deck then return reason end
+            if deck.getQuantity()<required then return 'Need '..required..' cards in the Abilities stack for this setup.' end
+        end
+        return true
+    end
     local selected=selection()
     local keys=args.draft and {}
     for _,id in ipairs({ABILITIES,EFFECTS}) do
         local live,reason=checkDeck(id,selected[id],id==ABILITIES and config.drafted)
         if not live then return reason end
         if id==ABILITIES then
-            -- TTS turns a deck into a single loose card at one remaining.
-            local required=args.draws+2
             if #live.order<required then
                 return 'Need '..required..' abilities for this setup. Include '..(required-#live.order)..' more in the album.'
             end
@@ -244,7 +278,9 @@ end
 -- draft are allowed to be absent. A returned card may be in the stack.
 function galleryDrafted(guids)
     local draft=getObjectFromGUID('f6877f')
-    if not next(draftKeys) or not draft or #(draft.getTable('seatedTable') or {})<2 then return end
+    -- Manual decks have no album keys, but a completed draft still locks setup.
+    if not draft or #(draft.getTable('seatedTable') or {})<2 then return end
+    if not config.skipDeckCheck and not next(draftKeys) then return end
     config.drafted={}
     for _,guid in ipairs(guids) do
         if draftKeys[guid] then config.drafted[draftKeys[guid]]=true end
@@ -1633,6 +1669,8 @@ local function updateLocks()
     if not locked and setupEnded() then
         locked = true
         refresh()
+        local tool=getObjectFromGUID('a44a3c')
+        if tool and tool.getVar('state')==16 then tool.call('abilityPage') end
     end
     for color,book in pairs(books) do
         local p = Player[color]

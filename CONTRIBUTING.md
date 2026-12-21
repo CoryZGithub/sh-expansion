@@ -40,6 +40,18 @@ Rebuild and check after editing. Load the fresh JSON to test deck changes. For l
 
 The maintainer reviews and merges the request. Sync your fork before starting the next change.
 
-## Update a local table
+## How a merged set reaches the table
 
-On your local `master` branch, pull the merged changes. Run the two build commands again, copy the new save into a free slot and load it in Tabletop Simulator. A GitHub merge leaves previously installed saves untouched.
+Everyone in a lobby plays the table the host loads. This project starts from [Sionar’s Workshop table](https://steamcommunity.com/sharedfiles/filedetails/?id=1722851473). GitHub holds the changes. The builder combines them into a [TTS saved game](https://kb.tabletopsimulator.com/getting-started/games-save-load/). Steam Cloud hosts the shared card images.
+
+**Trying a set with friends?** Build your own copy and host it. You only need a pull request when you want the maintainer to include your work in the shared project. A merge changes the source on GitHub. It leaves running games, installed saves and the original Workshop item alone.
+
+**After a merge**, do this once per update you want to host.
+
+1. Get the updated `master` from [the main project](https://github.com/CoryZGithub/sh-expansion). If you cloned that project directly, run `git pull --ff-only` on `master`. If you cloned a fork, sync the fork first.
+2. Repeat [steps 4–6](#get-a-working-copy) to build, check and load the new save. A new set needs the full save because it adds cards and album entries.
+3. Before starting, choose **Open album → the creator’s set → Set OFF** to turn it on. New sets start disabled.
+
+Guests just join the lobby. For a private test, another host can load a copy of the checked `--host` JSON with online artwork.
+
+**For all subscribers**, the maintainer [updates the existing Workshop item](workshop/README.md) after reviewing the set. Subscribers load [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) from **Games → Workshop** to see the new tab. Old saved games retain the cards they were built with.

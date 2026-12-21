@@ -125,6 +125,7 @@ def check_gallery(read, expected):
     actual = json.loads("".join(parts))
     # Optional public Highlight Players markings can differ from the blank setup.
     actual.pop("marks", None)
+    require(type(actual.pop("skipDeckCheck", False)) is bool, "Unexpected deck check setting")
     compiled = json.loads(top(expected, GALLERY_GUID)["LuaScriptState"])
     require(len(actual["sets"]) == len(compiled["sets"]), "Unexpected set count")
     # The shared preview filter and page are independent of both deck selections.

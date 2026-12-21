@@ -37,6 +37,8 @@ The host or a promoted player can change the selection before **Start** or **Sta
 
 Shuffling and switching between card states are fine. Before dealing, the table checks both setup piles against the album and counts the cards needed for players and board powers. If you took a card out to read it, return it to its deck and press **Start** again. Only the person who pressed the button gets the warning.
 
+**Using a manual deck?** Before setup, the host or a promoted player can click **SH Expansion Tool → Page 2 → Deck check ON** to switch it **OFF**. Both **Start** and **Start Draft** will skip comparing the Abilities and Player Effects stacks with the album. Cards left out stay out. Keep one usable Abilities stack on its spot with enough cards for the draws plus two left over. Album edits still check the stacks they change. Click **Deck check OFF** to restore checking. A saved setup remembers your choice.
+
 | Action | Result |
 | --- | --- |
 | **Set OFF** | Enable the set, restoring its last selection. The first click includes all ten abilities and both artifacts. |

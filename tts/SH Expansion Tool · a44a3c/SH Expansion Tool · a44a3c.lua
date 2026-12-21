@@ -64,7 +64,12 @@ function onLoad(saveString)
         promOnly = save['pr']
         gambleTable = save['g'] or gambleTable
     end
-    refreshButtons()
+    if state == 16 then
+        -- The album may load after the tool on a save made with Page 2 open.
+        Wait.frames(refreshButtons, 2)
+    else
+        refreshButtons()
+    end
     self.setDescription('v ' .. VERSION .. '\nMade by Sionar\nUse with SH Consolidator Edition workshop mod.')
     local global_name = Global.getVar('MOD_NAME')
     local started = Global.getVar('started')
@@ -1329,10 +1334,21 @@ function abilityPage()
             add('Oracle','toolOracle',-1.49,0.47,685,242,112)
             add('Pactmaker','toolPact',0,0.47,685,242,110)
             add('Runoff','toolRunoff',1.49,0.47,685,242,112)
-            add('No policy','toolNoPolicy',-1.67,1.01,490,193,88,ivory,'Return Wager as free')
-            add('Chancellor','toolPlace',-0.56,1.01,490,193,85,ivory,'Move Chancellor')
-            add('Release to top','toolRelease',0.56,1.01,490,193,74,mint,'Smuggler')
-            add('Reset stash','toolRecycle',1.67,1.01,490,193,80,ivory,'Shuffle the stashed policy back in')
+            local album=getObjectFromGUID('a0af10')
+            local check=album and album.call('galleryDeckCheck')
+            if check then
+                add('No policy','toolNoPolicy',-1.79,1.01,390,193,76,ivory,'Return Wager as free')
+                add('Chancellor','toolPlace',-0.90,1.01,390,193,72,ivory,'Move Chancellor')
+                add('Release\nto top','toolRelease',0,1.01,390,193,74,mint,'Smuggler')
+                add('Reset stash','toolRecycle',0.90,1.01,390,193,67,ivory,'Shuffle the stashed policy back in')
+                add('Deck check\n'..check,'toolDeckCheck',1.79,1.01,390,193,70,check=='ON' and mint or {1,0.66,0.48},
+                    'Host or promoted only. Check both decks against the album before Start or Start Draft. Turn off for a manual deck.')
+            else
+                add('No policy','toolNoPolicy',-1.67,1.01,490,193,88,ivory,'Return Wager as free')
+                add('Chancellor','toolPlace',-0.56,1.01,490,193,85,ivory,'Move Chancellor')
+                add('Release to top','toolRelease',0.56,1.01,490,193,74,mint,'Smuggler')
+                add('Reset stash','toolRecycle',1.67,1.01,490,193,80,ivory,'Shuffle the stashed policy back in')
+            end
             return
         end
         add('Blackmailer','toolBlackmail',-1.49,-0.52,685,336,113)
@@ -1353,6 +1369,13 @@ function abilityPage()
     add('My draws','toolDraws',-1.49,0.60,685,360,110,{0.95,0.90,0.84})
     add('Vote history','toolHistory',0,0.60,685,360,102,{0.95,0.90,0.84})
     add('Move\nChancellor','toolPlace',1.49,0.60,685,360,106,{0.95,0.90,0.84})
+end
+
+function toolDeckCheck(_,color)
+    local album=getObjectFromGUID('a0af10')
+    if not album then return end
+    album.call('galleryToggleDeckCheck',color)
+    abilityPage()
 end
 
 local function abilityAction(color,name)

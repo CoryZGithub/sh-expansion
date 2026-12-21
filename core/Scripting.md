@@ -55,6 +55,8 @@ In the [album](../sets/README.md#choose-the-deck), Standard and Players change t
 
 Both **Start** and **Start Draft** call `shxReadyForDeal` before changing seats or decks. The album’s `galleryValidate` compares the two stacks with the saved selections, accounting for repeated markers, alternate states and cards already dealt in a draft. It allows for board powers and leaves two cards so TTS keeps a deck object. Only the caller sees a failure. See the [setup tests](../tools/test_album_pools.py).
 
+The host or a promoted player can turn **Deck check** off on Page 2 before setup locks. The album saves `skipDeckCheck` only when disabled. Manual deals bypass both membership checks and still require a usable Abilities stack for any requested draws. Album edits keep their own checks so they can preserve cards and ordering.
+
 - `giveEfMenu`, `giveEfStart` and `giveEFCoroutine` supply the effect controls. The Drink and Inspected options select a numbered group using the cards’ names. The artifact and enchantment options pull matching groups. The individual effect option matches the full stored name. These actions distribute components. Timed effects and ownership require separate handling.
 - The setup save reuses some contained GUIDs. Nine artifacts share `6dce28`. Resolve a definition by its deck and CardID, then use a live object reference or current container index for the actual operation. Recheck the container after a shuffle or a take. A runtime GUID can change when an object leaves a container.
 - The working reference distinguishes two Inspected sets, four Drink effects with two copies each, five enchantments and ten artifacts. Mark of Shame is a joke. The host excludes it from mechanical effects. Keep Corrosive Drink’s Sloth dependency available.

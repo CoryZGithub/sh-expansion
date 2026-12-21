@@ -2,11 +2,13 @@
 
 # SH Expansion
 
+**Want to play?** [Subscribe to Secret Hitler Expansion - Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061). The host opens **Games → Workshop** in Tabletop Simulator and selects the table. Everyone else joins the lobby. No GitHub account or separate save is needed.
+
 **Want to improve the game?** [Fork the project, build the table and send a change](CONTRIBUTING.md). You can start with this repository and the original Workshop table. No saved game is required.
 
 **Want your own set?** [Make cards in any AI chat in three steps](MAKE_A_SET.md). No code or game save needed. Hosts can [add a friend’s finished set](sets/CREATING.md#when-a-friend-sends-you-a-set).
 
-**Want to host?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.4.0](CHANGELOG.md).
+**Want a local build?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.4.0](CHANGELOG.md).
 
 This project builds on Workshop table `1722851473`, Consolidator Edition 112, expansion 1.12.10. The original Workshop file stays intact.
 
@@ -16,7 +18,7 @@ This project builds on Workshop table `1722851473`, Consolidator Edition 112, ex
 
 **Hosting?** The table starts with 60 abilities. Before **Start** or **Start Draft**, click **Set OFF** to add all ten abilities, two artifacts and the associated effects. The host and promoted players can use the **IN** and **OUT** badges in **Card Wall** or open a card to change its deck status. Browsing stays private after the deal.
 
-**Building a custom deck?** Open [Standard or Players](sets/README.md#choose-the-deck) to choose among 60 standard abilities and 45 player cards. The left reference sheets stay unchanged. Start checks the physical decks against your choices before dealing.
+**Building a custom deck?** Open [Standard or Players](sets/README.md#choose-the-deck) to choose among 60 standard abilities and 45 player cards. The left reference sheets stay unchanged. For a deck edited by hand, use **SH Expansion Tool → Page 2 → Deck check ON** to skip the album comparison before a deal or draft.
 
 **Choosing what’s visible?** Use [Show sets](sets/README.md#choose-the-table-previews) to pick creators, filter abilities and set the number of cards per page. The table starts at ten. Choose **All** to see every matching card on one page. The deck and album stay intact.
 
@@ -25,6 +27,8 @@ This project builds on Workshop table `1722851473`, Consolidator Edition 112, ex
 ## Host on Windows
 
 Build the saved game locally from your copy of the Workshop table. The repository contains the scripts and card faces. It excludes the Workshop save and private sessions.
+
+Guests just join your lobby. When you want a new set from GitHub, [update the host’s save once](CONTRIBUTING.md#how-a-merged-set-reaches-the-table).
 
 1. Load [the original Workshop table](https://steamcommunity.com/sharedfiles/filedetails/?id=1722851473) in Tabletop Simulator so the matching JSON is installed. The builder checks its revision. If the Workshop has changed, see [the source check](#commands) before proceeding.
 2. Download or clone this project. With Python 3.10 or later, run both commands from the project folder.
@@ -134,6 +138,6 @@ In v5.2 the local TTS checks covered both Blackmailer versions, the reference ti
 
 In v5.1 the local TTS check covered enabling and excluding cards, both states of each addition, the album links and the Steam images. A staged solo session exercised Wager’s payout and delayed penalty, Conspirator’s two distinct offers and empty-hand fallback, and Benefactor’s ownership check across a state change. The Lua tests also cover seats choosing independently, helper actions, saved choices and Runoff targeting.
 
-The installed Expansion notebook credits Sionar and Piggy. The Global headers credit LostGod, Lost Savage, Sionar and contributors. The original credits and license remain in the save. The source repository is public. No Workshop update is part of this build.
+The installed Expansion notebook credits Sionar and Piggy. The Global headers credit LostGod, Lost Savage, Sionar and contributors. The original credits and license remain in the save. The [Workshop release](workshop/README.md) is a separate item maintained by Dekko.
 
 The initial linked reload kept all 158 top-level objects. The nine reference tiles bring each v4 setup to 167. In five-seat Hotseat, Wager paid out one free ability and one normal card, returned Wager free after a failed vote, and expired its own Unpopular separately from Denouncer’s. Scavenger took a card from a dead seat. Benefactor equipped a scroll on a core ability and rejected a second enchantment. Five-seat Hotseat tests covered Blackmailer’s ballot reveal and payment priority, all Conspirator outcomes, a single discard in a real government, returning a policy on death or shuffle, private receipts, Page 2 and Runoff. TTS reports analyzer warnings, mostly missing type declarations. Earlier checks logged five PhysX mesh-cleaning errors on both the original and linked tables. The Steam URLs were checked from this machine.

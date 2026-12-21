@@ -1,12 +1,10 @@
-# Playing the nine added abilities
+# Playing the nine scripted abilities
 
-For solo or multiplayer, load **Games → Saved Games → Secret Hitler Expansion v5.2.4**. The table starts with 60 abilities. Before starting the game or draft, the host or a promoted player can click **Set OFF** beside Dekko’s cards to add all nine. Each card uses its Steam Cloud face in the album, on the reference tile and in both playable states.
-
-![The nine Dekko abilities in v5.2.4](../assets/abilities/community-gallery-v5-2-4.png)
+Load **Games → Saved Games → Secret Hitler Expansion v5.3.0**. The host or a promoted player can click **Set OFF** before the game or draft starts to add [Dekko’s Set](../sets/README.md). Nine abilities have Play controls. The tenth, Testament, and its related effect are [played by hand](../sets/legacy/README.md), as are Deed of Inheritance and Chalice of Accord.
 
 ## Playtest scope
 
-For a separate test, build and install **SH Expansion - Hotseat Practice v5.2.4** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
+For a separate test, build and install **SH Expansion - Hotseat Practice v5.3.0** using the [local build instructions](../README.md#commands). Use ten-player Hotseat. Load the table before assigning the seats, then use White, Brown, Red, Orange, Yellow, Green, Teal, Blue, Purple and Pink in that order. All nine added cards start in State 2 on the table. Each seat keeps two of the three abilities dealt and returns one to the ability deck before voting. Reload this save between tests for a clean deal.
 
 ![Practice controls from v4, before the card revisions](../assets/abilities/practice-cards-v4.png)
 

@@ -97,11 +97,24 @@ def check_gallery(read, expected):
     actual.pop("marks", None)
     compiled = json.loads(top(expected, GALLERY_GUID)["LuaScriptState"])
     require(len(actual["sets"]) == len(compiled["sets"]), "Unexpected set count")
+    # The shared preview filter and page are independent of both deck selections.
+    previews = actual.pop("previews", {})
+    baseline = compiled.pop("previews")
+    require(previews.get("mode") in {"all", "active", "inactive"} and
+            previews.get("perPage", 10) in (5, 10, 15, 20, 30, 40, 0) and
+            type(previews.get("page")) is int and previews["page"] >= 1 and
+            previews.get("shown", {}).keys() == baseline["shown"].keys() and
+            all(type(v) is bool for v in previews["shown"].values()), "Unexpected preview settings")
     needed, additions = set(), []
     for group, original in zip(actual["sets"], compiled["sets"]):
         enabled = group["enabled"]
         require(type(enabled) is bool, "Invalid album selection")
         group["enabled"] = original["enabled"]
+        for artifact in group.get("artifacts", []):
+            removed = artifact.pop("out", False)
+            require(type(removed) is bool, "Invalid artifact selection")
+            if enabled and not removed:
+                needed.update(artifact["uses"])
         for card in group["cards"]:
             removed = card.pop("out", False)
             selection = card.pop("selected", None)

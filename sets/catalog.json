@@ -2,11 +2,11 @@
   "sets": [
     {
       "id": "dekko",
-      "name": "Dekko",
+      "name": "Dekko's Set",
       "enabled": false,
       "cards": [
         {"id": "oracle"},
-        {"id": "pactmaker"},
+        {"id": "pactmaker", "uses": ["artifacts"]},
         {"id": "runoff"},
         {
           "id": "blackmailer",
@@ -18,13 +18,20 @@
         {"id": "smuggler"},
         {"id": "wager", "uses": ["unpopular"]},
         {"id": "scavenger"},
-        {"id": "benefactor", "uses": ["enchantments"]}
-      ]
+        {"id": "benefactor", "uses": ["enchantments"]},
+        {"id": "testament", "uses": ["last-will", "last-will-2"]}
+      ],
+      "artifacts": ["deed-of-inheritance", "chalice-of-accord"]
     }
   ],
   "pieces": {
     "blackmailed": {"effect": "blackmailed"},
     "unpopular": {"core": "Unpopular", "name": "Unpopular"},
-    "enchantments": {"core": "Enchantment", "name": "Enchantments"}
+    "enchantments": {"core": "Enchantment", "name": "Enchantments"},
+    "artifacts": {"core": "Artifact", "name": "Artifacts"},
+    "last-will": {"manual": "last-will"},
+    "last-will-2": {"copy": "last-will"},
+    "deed-of-inheritance": {"manual": "deed-of-inheritance"},
+    "chalice-of-accord": {"manual": "chalice-of-accord"}
   }
 }

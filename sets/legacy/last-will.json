@@ -1,0 +1,13 @@
+{
+  "name": "Last Will",
+  "kind": "Effect",
+  "description": "[FF4040][Right before you die,] [FFFFFF]reveal this effect. Your heir takes all of your unused abilities as [3BC05E]free abilities.[-]",
+  "sheet": 1382,
+  "guid": "a0af72",
+  "face_file": "last-will.png",
+  "print_sha256": "6bb7ae151ab011093d2204cf8b3bde6471b1bf7230506e9699436848b80aa086",
+  "extra": {
+    "guid": "a0af75",
+    "sheet": 1385
+  }
+}

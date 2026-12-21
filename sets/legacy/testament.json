@@ -1,0 +1,9 @@
+{
+  "name": "Testament",
+  "description": "[FF4040][When revealed, this ability is free to play.] [FFFFFF]Secretly choose another player as your heir. Place the [40E0D0]Last Will [FFFFFF]effect concealed on yourself.[-]",
+  "sheet": 1381,
+  "guid": "a0ac71",
+  "symbols": [],
+  "face_file": "testament.png",
+  "print_sha256": "4bc37ff5a960cf5d52ff2450bc986aa974ffb235a6ac8b715710b38ce3e85aa2"
+}

@@ -1,5 +1,14 @@
 # SH Expansion changelog
 
+## v5.3.0 · Dekko's Set
+
+- Added Testament, Last Will and two artifacts to Dekko’s Set.
+- Made IN and OUT faster.
+- Simplified the album. Card Wall and Field Guide now scroll.
+- The album opens on Abilities. Click a card to enlarge it.
+- Choose visible sets and cards per page in Show sets.
+- Aligned community cards with the player cards.
+
 ## v5.2.4 · Dekko cards
 
 - Shortened seven cards and updated their controls.

@@ -4930,13 +4930,13 @@ do
         return true
     end
 
-    -- The effects pile includes old cards. Only the ten approved artifacts
+    -- The effects pile includes old cards. Only the approved artifacts
     -- enter the draw. TTS GUID 6dce28 is shared, so use container indices.
     local artifacts = {
         ['Cursed Crown']=true, ['Ring of Power']=true, ['Amulet of Warding']=true,
         ['Nullification Collar']=true, ['Last Horcrux']=true, ['Mirror of Kalandra']=true,
         ['Staff of Necromancy']=true, ['Sword of Accolades']=true, ['Forbidden Grimoire']=true,
-        ['Dagger of Compulsion']=true
+        ['Dagger of Compulsion']=true, ['Deed of Inheritance']=true, ['Chalice of Accord']=true
     }
     local function artifactName(s)
         local title = (string.gsub(s,'%[%x%x%x%x%x%x%]',''):gsub('%[%-%]',''))

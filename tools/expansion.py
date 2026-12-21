@@ -16,13 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT = ROOT / "tts"
 CORE = ROOT / "core"
 # Each release has its own slots. Do not replace installed games on build.
-GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055696.json"
+GALLERY_OUTPUT = ROOT / "build" / "TS_Save_1055703.json"
 OUTPUT = ROOT / "build" / "TS_Save_1055697.json"
 PRACTICE_OUTPUT = ROOT / "build" / "TS_Save_1055698.json"
 MULTIPLAYER_OUTPUT = ROOT / "build" / "TS_Save_1055699.json"
 HOST_OUTPUT = ROOT / "build" / "host" / GALLERY_OUTPUT.name
 GALLERY_GUID = "a0af10"
-VERSION = "v5.2.4"
+VERSION = "v5.3.0"
 CHANGELOG = ROOT / "CHANGELOG.md"
 FACES = ROOT / "assets" / "abilities"
 SOURCE = ROOT / ".local" / "baseline" / "1722851473.json"
@@ -224,7 +224,7 @@ def add_ability(table, spec, script=""):
 def add_reference(table, spec, card):
     """An inert reference tile beside the original grid, never a second playable copy."""
     ref = spec["reference"]
-    require(type(ref["slot"]) is int and 0 <= ref["slot"] < 9, "Reference slot is outside the grid")
+    require(type(ref["slot"]) is int and 0 <= ref["slot"] < 10, "Reference slot is outside the grid")
     require(re.fullmatch("[0-9a-f]{6}", ref["guid"]) and
             all(o.get("GUID") != ref["guid"] for o in walk(table)), "Reference GUID already used")
     tile = copy.deepcopy(top(table, "5de8a9"))
@@ -309,7 +309,7 @@ def validate_core(table):
     require(len(seen) == 102, "Expected 60 ability cards and 42 supporting pieces")
 
 
-def hosted_card(spec, manifest):
+def hosted_card(spec, manifest, *, faces=FACES):
     """Use a verified Steam face for both the card and its reference, without any uploads."""
     if "face_file" not in spec:
         return spec
@@ -317,7 +317,7 @@ def hosted_card(spec, manifest):
     require(Path(filename).name == filename and filename.endswith(".png"), "Bad face filename")
     entry = manifest.get(filename)
     require(entry is not None, f"Missing Steam Cloud URL for {filename}")
-    require(hashlib.sha256((FACES / filename).read_bytes()).hexdigest() == entry["sha256"],
+    require(hashlib.sha256((faces / filename).read_bytes()).hexdigest() == entry["sha256"],
             f"{filename} changed since upload. Check the Steam Cloud version before building.")
     require(re.fullmatch(r"https://steamusercontent-a\.akamaihd\.net/ugc/\d+/[0-9A-Fa-f]{40}/", entry["url"]),
             f"Unexpected Steam Cloud URL for {filename}")

@@ -17,6 +17,7 @@ class WorkshopEdition(unittest.TestCase):
         prefix = f"{REPO}/blob/master/"
         guides = [link.removeprefix(prefix) for link in links if link.startswith(prefix)]
         self.assertIn("MAKE_A_SET.md", guides)
+        self.assertIn("MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator", guides)
         self.assertIn("sets/CREATING.md", guides)
         self.assertIn("CONTRIBUTING.md#send-changes-back", guides)
         for target in guides:

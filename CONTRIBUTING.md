@@ -5,6 +5,7 @@ Choose the way you want to contribute.
 - **Have an idea?** Use the [three-step player guide](MAKE_A_SET.md).
 - **Working in Tabletop Simulator?** Start from [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) and [send Dekko your Before and After saves privately](MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator). Dekko can review and integrate the changes. You don’t need a GitHub account, pull request or Workshop upload.
 - **Working in GitHub?** Read the [creator guide and AI prompt](sets/CREATING.md), then follow the steps below to build from source and submit a pull request. Keep saved games out of Git.
+- **Want to keep the project going independently?** [Maintain your own edition](#maintain-your-own-edition) and choose which sets to include.
 
 ## Get a working copy
 
@@ -57,3 +58,18 @@ Everyone in a lobby plays the table the host loads. This project starts from [Si
 Guests just join the lobby. For a private test, another host can load a copy of the checked `--host` JSON with online artwork.
 
 **For all subscribers**, the maintainer [updates the existing Workshop item](workshop/README.md) after reviewing the set. Subscribers load [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061) from **Games → Workshop** to see the new tab. Old saved games retain the cards they were built with.
+
+## Maintain your own edition
+
+If Dekko is unavailable or you want to take the project in a different direction, you can keep adding sets to your own copy. You start with the 60 Standard abilities, 45 Players cards, Dekko’s Set, the album and the scripts. No pull request to Dekko is required.
+
+**For a private game**, load [Community Sets Edition](https://steamcommunity.com/sharedfiles/filedetails/?id=3860261061), use **Save Game** to make a separate copy and host it for friends. You can play without publishing anything.
+
+**To add album tabs and release updates**, follow these steps.
+
+1. **Fork the source.** [Create a GitHub fork](https://github.com/CoryZGithub/sh-expansion/fork) and follow [Get a working copy](#get-a-working-copy). The builder uses Sionar and Piggy’s original Workshop table as its base. Your fork supplies the Community Sets changes.
+2. **Add your sets.** Follow [the registration guide](sets/CREATING.md#add-an-approved-set) to add each creator to [the catalog](sets/catalog.json). Keep existing entries and start new sets off. Rebuild and check that the new tabs, IN/OUT controls and linked cards work alongside the existing sets.
+3. **Check artwork and credits.** The table still loads artwork from the original image links. Verify that images load for another player, keep permitted backups and replace broken links. Preserve the credits and license notices. Confirm you can publish all included content, especially third-party artwork.
+4. **Publish under your own name.** [Create a new Workshop item](workshop/README.md#publish-a-separate-edition) with a distinct title, a link back to this edition and a summary of your changes. Keep your source changes in your fork and use your new Workshop ID for future releases.
+
+Your release has its own subscribers. Hosts who want your updates subscribe to your listing and load it from **Games → Workshop**. Guests just join their lobby. Neither edition automatically receives the other’s changes.

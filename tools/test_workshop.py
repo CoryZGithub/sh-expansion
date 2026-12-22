@@ -20,6 +20,7 @@ class WorkshopEdition(unittest.TestCase):
         self.assertIn("MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator", guides)
         self.assertIn("sets/CREATING.md", guides)
         self.assertIn("CONTRIBUTING.md#send-changes-back", guides)
+        self.assertIn("CONTRIBUTING.md#maintain-your-own-edition", guides)
         for target in guides:
             name, _, anchor = target.partition("#")
             self.assertTrue((ROOT / name).is_file(), name)

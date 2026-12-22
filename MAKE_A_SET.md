@@ -68,3 +68,5 @@ Already built your set without a **Before** save? Send **After** and mention whi
 Dekko compares your changes with the latest table and tests them in a separate copy. If approved, your set becomes an optional tab in the same Workshop item. Load **Games → Workshop → Secret Hitler Expansion - Community Sets Edition** and choose **Open album**. New sets start off so the host can choose which ones to play.
 
 [Hosting the game? Here’s how to add the set.](sets/CREATING.md#when-a-friend-sends-you-a-set)
+
+Want to keep adding sets yourself? [Maintain your own edition](CONTRIBUTING.md#maintain-your-own-edition) with its own Workshop listing and subscribers.

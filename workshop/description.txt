@@ -31,6 +31,9 @@ Dekko will test the changes against the latest table. Approved sets appear here 
 
 [b]Prefer GitHub?[/b] Follow the [url=https://github.com/CoryZGithub/sh-expansion/blob/master/sets/CREATING.md]creator guide[/url] and [url=https://github.com/CoryZGithub/sh-expansion/blob/master/CONTRIBUTING.md#send-changes-back]submit a pull request[/url].
 
+[h2]Maintain your own edition[/h2]
+Want to keep adding sets? [url=https://github.com/CoryZGithub/sh-expansion/blob/master/CONTRIBUTING.md#maintain-your-own-edition]Fork the GitHub project[/url] and start with the existing cards, album and scripts. Host privately or publish a separate Workshop item with proper credits, license notices and artwork permissions. Hosts subscribe separately for your updates.
+
 [h2]Credits[/h2]
 Based on Sionar and Piggy’s expansion and Lost Savage’s Consolidator Edition. This branch is maintained separately. The original Workshop item remains available.
 

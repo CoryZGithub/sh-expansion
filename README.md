@@ -6,6 +6,8 @@
 
 **Want to improve the game?** [Fork the project, build the table and send a change](CONTRIBUTING.md). You can start with this repository and the original Workshop table. No saved game is required.
 
+**Want to keep adding sets independently?** [Maintain your own edition](CONTRIBUTING.md#maintain-your-own-edition) with the existing cards, album and scripts. You can host it privately or publish a separate Workshop item.
+
 **Want your own set?** [Describe your cards in any AI chat](MAKE_A_SET.md) or [send Dekko two Tabletop Simulator saves](MAKE_A_SET.md#send-a-set-made-in-tabletop-simulator) with your cards and scripts. Either way, you can contribute without a GitHub account. Hosts can [review a friend’s set](sets/CREATING.md#when-a-friend-sends-you-a-set).
 
 **Want a local build?** Follow the [Windows setup](#host-on-windows). See [what changed in v5.4.0](CHANGELOG.md).
